@@ -150,7 +150,7 @@ class Kauplemismang:
 
         kogus = min(self.ootel_korraldus['kogus_alles'], vaba_maht)
 
-        return math.floor((kogus + 1e-9) * 2) / 2.0  # ümardame 0.5 MWh täpsuseni
+        return math.floor((kogus + 1e-9) * 4) / 4.0  # ümardame 0.25 MWh täpsuseni
 
 
     def _teosta_osatehing(self, tegevus, kogus):

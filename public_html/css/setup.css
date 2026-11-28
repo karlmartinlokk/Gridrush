@@ -392,7 +392,7 @@
 
 .store-item-price {
   margin-top: auto;
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
 }

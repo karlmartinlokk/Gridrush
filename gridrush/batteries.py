@@ -2,64 +2,64 @@ EFEKTIIVSUS = 0.95
 
 AKUD = {
     'starter': {
-        'nimi': 'Starter', 
-        'maht': 10,
-        'võimsus': 10,
+        'nimi': 'Starter',
+        'maht': 12,
+        'võimsus': 4,
         'hind': 0
     },
     'basic': {
         'nimi': 'Basic',
-        'maht': 15,
-        'võimsus': 12,
-        'hind': 1500
-    },
-    'storage': {
-        'nimi': 'Storage',
-        'maht': 30,
-        'võimsus': 10,
-        'hind': 4000
+        'maht': 18,
+        'võimsus': 6,
+        'hind': 4500
     },
     'rapid': {
         'nimi': 'Rapid',
-        'maht': 15,
-        'võimsus': 30,
-        'hind': 5000
+        'maht': 20,
+        'võimsus': 16,
+        'hind': 16000
+    },
+    'storage': {
+        'nimi': 'Storage',
+        'maht': 40,
+        'võimsus': 10,
+        'hind': 22500
     },
     'advanced': {
         'nimi': 'Advanced',
-        'maht': 40,
-        'võimsus': 40,
-        'hind': 10000
-    },
-    'mega_storage': {
-        'nimi': 'Mega Storage',
-        'maht': 60,
-        'võimsus': 25,
-        'hind': 15000
+        'maht': 48,
+        'võimsus': 16,
+        'hind': 37500
     },
     'hypercharge': {
         'nimi': 'Hypercharge',
-        'maht': 35,
-        'võimsus': 70,
-        'hind': 22000
+        'maht': 40,
+        'võimsus': 32,
+        'hind': 50000
+    },
+    'mega_storage': {
+        'nimi': 'Mega Storage',
+        'maht': 80,
+        'võimsus': 20,
+        'hind': 70000
     },
     'industrial': {
         'nimi': 'Industrial',
-        'maht': 90,
-        'võimsus': 45,
-        'hind': 32000
-    },
-    'ultragrid': {
-        'nimi': 'Ultragrid',
-        'maht': 100,
-        'võimsus': 100,
-        'hind': 50000
+        'maht': 120,
+        'võimsus': 30,
+        'hind': 120000
     },
     'titan': {
         'nimi': 'Titan',
         'maht': 160,
-        'võimsus': 120,
-        'hind': 90000
+        'võimsus': 80,
+        'hind': 225000
+    },
+    'ultragrid': {
+        'nimi': 'Ultragrid',
+        'maht': 240,
+        'võimsus': 160,
+        'hind': 500000
     }
 
 }

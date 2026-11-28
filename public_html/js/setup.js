@@ -3,16 +3,16 @@
 
 // Poe akud. Need andmed peavad ühtima serveri failiga gridrush/batteries.py.
 const POE_AKUD = [
-    { id: 'starter', nimi: 'Starter', maht: 10, voimsus: 10, hind: 0 },
-    { id: 'basic', nimi: 'Basic', maht: 15, voimsus: 12, hind: 1500 },
-    { id: 'storage', nimi: 'Storage', maht: 30, voimsus: 10, hind: 4000 },
-    { id: 'rapid', nimi: 'Rapid', maht: 15, voimsus: 30, hind: 5000 },
-    { id: 'advanced', nimi: 'Advanced', maht: 40, voimsus: 40, hind: 10000 },
-    { id: 'mega_storage', nimi: 'Mega Storage', maht: 60, voimsus: 25, hind: 15000 },
-    { id: 'hypercharge', nimi: 'HyperCharge', maht: 35, voimsus: 70, hind: 22000 },
-    { id: 'industrial', nimi: 'Industrial', maht: 90, voimsus: 45, hind: 32000 },
-    { id: 'ultragrid', nimi: 'UltraGrid', maht: 100, voimsus: 100, hind: 50000 },
-    { id: 'titan', nimi: 'Titan', maht: 160, voimsus: 120, hind: 90000 }
+    { id: 'starter', nimi: 'Starter', maht: 12, voimsus: 4, hind: 0 },
+    { id: 'basic', nimi: 'Basic', maht: 18, voimsus: 6, hind: 4500 },
+    { id: 'rapid', nimi: 'Rapid', maht: 20, voimsus: 16, hind: 16000 },
+    { id: 'storage', nimi: 'Storage', maht: 40, voimsus: 10, hind: 22500 },
+    { id: 'advanced', nimi: 'Advanced', maht: 48, voimsus: 16, hind: 37500 },
+    { id: 'hypercharge', nimi: 'HyperCharge', maht: 40, voimsus: 32, hind: 50000 },
+    { id: 'mega_storage', nimi: 'Mega Storage', maht: 80, voimsus: 20, hind: 70000 },
+    { id: 'industrial', nimi: 'Industrial', maht: 120, voimsus: 30, hind: 120000 },
+    { id: 'titan', nimi: 'Titan', maht: 160, voimsus: 80, hind: 225000 },
+    { id: 'ultragrid', nimi: 'UltraGrid', maht: 240, voimsus: 160, hind: 500000 }
 ];
 
 // Generaatorite võimsused (MW). Kaardi number tuleb järjekorrast.
@@ -156,9 +156,9 @@ function looAkuIkoon(aku) {
 
     // Üks element tähistab umbes 10 MWh, klemmi kõrgus (%) kasvab võimsusega.
     const tuup = leiaAkuTuup(mahutavus, voimsus);
-    const tase = mahutavus >= 100 ? 'top-tier' : '';
+    const tase = mahutavus >= 150 ? 'top-tier' : '';
     const elemente = Math.round(mahutavus / 10);
-    const klemm = 20 + voimsus * 0.45;
+    const klemm = 20 + voimsus * 0.33;
 
     // Tasakaalustatud akul eraldi tüübiikooni pole.
     let ikoon = '';
