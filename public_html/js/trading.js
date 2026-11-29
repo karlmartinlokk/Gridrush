@@ -7,6 +7,10 @@ let paringKaib = false;
 let eelvaade = null;
 let hetkeAnimatsioon = null;
 
+// Suureneb iga serveritoimingu alguses. Hinnapäring jätab selle meelde,
+// et vastuse saabudes teada, kas vahepeal alustati mõnda toimingut.
+let toiminguNumber = 0;
+
 // Leiame kasutajaliidese elemendid.
 const leia = valija => document.querySelector(valija);
 const teata = tekst => leia('.event-container').textContent = tekst;
@@ -101,6 +105,7 @@ async function kauplemiseAPI(aadress, andmed = {}) {
         throw new Error('Eelmine toiming on pooleli.');
 
     paringKaib = true;
+    toiminguNumber++;
 
    // Lukustame nupud päringu töötlemise ajaks.
     kuvaKauplemine();
@@ -145,6 +150,7 @@ async function taastaKauplemine() {
     }
 
     paringKaib = true;
+    toiminguNumber++;
     kuvaKauplemine();
 
     try {
@@ -280,6 +286,11 @@ window.kauplemine = {
         return paringKaib;
     },
 
+    // Mitu serveritoimingut on seni alustatud.
+    get toiminguNumber() {
+        return toiminguNumber;
+    },
+
     // Taastab Pythonis olemasoleva mänguseisu.
     taasta: taastaKauplemine,
 
@@ -300,7 +311,10 @@ kuvaHind: (hind, indeks) => {
     if (!manguseis || paringKaib) return;
 
     // Arvutame kuvatava vara väärtuse ja kasumiprotsendi.
-    const vara = manguseis.balance + manguseis.energy * hind.price;
+    // Generaatorite väärtus ei sõltu hinnast, seega võtame selle serveri seisust.
+    const vara = manguseis.balance
+        + manguseis.energy * hind.price
+        + (manguseis.generator_value || 0);
 
     const protsent = (
         (vara - manguseis.initial_balance) /
@@ -320,6 +334,35 @@ kuvaHind: (hind, indeks) => {
 
     kuvaKauplemine();
 },
+
+    // Tagastab true, kui seis võeti kasutusele.
+    uuendaSeis: (uusSeis, saatmiseToiming) => {
+
+        // Kui käsitsi ostu- või müügipäring on pooleli,
+        // ei kirjuta me selle tulemust teise päringuga üle.
+        if (paringKaib) {
+            return false;
+        }
+
+        // Kui pärast hinnapäringu saatmist alustati mõnda toimingut,
+        // võis server hinnapäringu enne seda töödelda. Siis on
+        // hinnapäringu seis vanem kui toimingu vastus.
+        if (saatmiseToiming !== toiminguNumber) {
+            return false;
+        }
+
+        // Vigast või mitteaktiivset mänguseisu ei kasuta.
+        if (!uusSeis?.active) {
+            return false;
+        }
+
+        manguseis = uusSeis;
+
+        kuvaKauplemine();
+        return true;
+    },
+
+
 
     // Jätkame serveripõhist mängukella.
     jatka: () => kauplemiseAPI('/api/demo/resume'),
