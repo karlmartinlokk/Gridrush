@@ -311,10 +311,10 @@ kuvaHind: (hind, indeks) => {
     if (!manguseis || paringKaib) return;
 
     // Arvutame kuvatava vara väärtuse ja kasumiprotsendi.
-    // Generaatorite väärtus ei sõltu hinnast, seega võtame selle serveri seisust.
+    // Akude ja generaatorite väärtus ei sõltu hinnast, seega võtame selle serveri seisust.
     const vara = manguseis.balance
         + manguseis.energy * hind.price
-        + (manguseis.generator_value || 0);
+        + (manguseis.equipment_value || 0);
 
     const protsent = (
         (vara - manguseis.initial_balance) /

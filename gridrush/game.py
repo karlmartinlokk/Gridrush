@@ -12,13 +12,16 @@ from gridrush.statistics import loo_mang, salvesta_seis
 from gridrush.db import loe_paev, saadaval_paevad
 from gridrush.day_filter import paeva_piirid
 from gridrush.batteries import AKUD, EFEKTIIVSUS
-from gridrush.generators import GENERAATORID, perioodi_toodang
+from gridrush.generators import GENERAATORID, perioodi_toodang, tootmistegur
 
 
 # Üks mängupäev kestab tavakiirusel kolm minutit.
 # Iga päev sisaldab 96 elektrihinna perioodi.
 PAEVA_PIKKUS = 180.0
 PERIOODI_PIKKUS = PAEVA_PIKKUS / 96
+
+# Ostetud seadmed lisavad 80% oma ostuhinnast vara väärtusesse juurde.
+SEADMETE_JAAKVAARTUS = 0.8 
 
 LUBATUD_KIIRUSED = (0.5, 1.0, 2.0, 5.0)
 
@@ -35,7 +38,7 @@ class Kauplemismang:
         # Iga mängija saab oma mänguobjekti ja luku.
         self.lukk = Lock()
 
-        self.algsumma = 1000.0
+        self.algsumma = 10000.0
         self.raha = self.algsumma
         self.energia = 0
         self.aktiivne_aku = 'starter'
@@ -379,12 +382,12 @@ class Kauplemismang:
 
         # Leiame suurima vara väärtuse ka vahepealsetel
         # hinnapunktidel, millest kell võis üle liikuda.
-        generaatorid = self._generaatorite_vaartus()
+        seadmed = self._seadmete_vaartus()
 
         tipp = (
             self.raha
             + self.energia * self.hinnad[eelmine_indeks]["price"]
-            + generaatorid
+            + seadmed
         )
 
         # Täidame korraldust igal vahepeal alanud perioodil.
@@ -397,7 +400,7 @@ class Kauplemismang:
                 tipp,
                 self.raha
                 + self.energia * self.hinnad[i]["price"]
-                + generaatorid
+                + seadmed
             )
 
             self._taida_ootel_korraldus()
@@ -406,7 +409,7 @@ class Kauplemismang:
                 tipp,
                 self.raha
                 + self.energia * self.hinnad[i]["price"]
-                + generaatorid
+                + seadmed
             )
 
         # Päeva lõpus peatame mängu.
@@ -426,11 +429,29 @@ class Kauplemismang:
 
         self._salvesta_ajalugu(tipp=round(tipp, 2))
 
-    def _generaatorite_vaartus(self):
-        return sum(
+    def _seadmete_vaartus(self):
+        ostuhinnad = sum(
             GENERAATORID[generaatori_id]["hind"]
             for generaatori_id in self.omatud_generaatorid
-        )
+        ) + sum(AKUD[aku_id]["hind"] for aku_id in self.omatud_akud)
+
+        return round(ostuhinnad * SEADMETE_JAAKVAARTUS, 2)
+
+    def _generaatorite_voimsus(self):
+        voimsus = {"solar": 0.0, "wind": 0.0}
+        hind = self.hinnad[self.indeks]
+
+        if self.paev_labi or hind["price"] < 0:
+            return voimsus
+
+        for generaatori_id, (ostupaev, esimene_periood) in self.omatud_generaatorid.items():
+            if ostupaev == self.paevade_arv and self.indeks < esimene_periood:
+                continue
+
+            mudel = GENERAATORID[generaatori_id]
+            voimsus[mudel["tuup"]] += mudel["voimsus"] * tootmistegur(mudel["tuup"], hind["timestamp"])
+
+        return {tuup: round(mw, 2) for tuup, mw in voimsus.items()}
 
     def _arvesta_generaatorite_myyk(self):
 
@@ -555,13 +576,12 @@ class Kauplemismang:
 
         hind = self.hinnad[self.indeks]
 
-        generaatorite_vaartus = self._generaatorite_vaartus()
+        seadmete_vaartus = self._seadmete_vaartus()
 
-        # Vara väärtus = raha + akus oleva elektri turuväärtus + generaatorid.
         vara_vaartus = (
             self.raha
             + self.energia * hind["price"]
-            + generaatorite_vaartus
+            + seadmete_vaartus
         )
 
         if self.algsumma > 0:
@@ -599,7 +619,8 @@ class Kauplemismang:
                 self.omatud_generaatorid
             ),
 
-            "generator_value": generaatorite_vaartus,
+            "equipment_value": seadmete_vaartus,
+            "generator_output_MW": self._generaatorite_voimsus(),
 
             # Kogu mängu jooksul teenitud generaatorite tulu.
             "generator_revenue_total": self.generaatori_tulu,

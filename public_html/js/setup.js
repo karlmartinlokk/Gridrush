@@ -170,7 +170,7 @@ function looAkuKaart(aku) {
         : '';
 
     return `
-        <div class="store-item ${ostetav ? 'locked' : 'selected'}" data-battery-id="${aku.id}">
+        <div class="store-item ${ostetav ? 'locked' : 'selected'}" data-battery-id="${aku.id}" data-price="${aku.hind}">
             <span class="store-item-name">${aku.nimi}</span>
             <span class="store-item-spec store-item-capacity">${aku.maht} MWh</span>
             <span class="store-item-spec store-item-power">${aku.voimsus} MW</span>
@@ -179,7 +179,7 @@ function looAkuKaart(aku) {
         </div>`;
 }
    
-function looGeneraatoriKaart(generaator, ikoon, liik) {
+function looGeneraatoriKaart(generaator, ikoon) {
 
     const hind = generaator.hind.toLocaleString(
         'et-EE',
@@ -190,8 +190,9 @@ function looGeneraatoriKaart(generaator, ikoon, liik) {
         <div
             class="store-item locked"
             data-generator-id="${generaator.id}"
+            data-price="${generaator.hind}"
         >
-            <span class="store-item-name">${liik} ${generaator.nimi}</span>
+            <span class="store-item-name">${generaator.nimi}</span>
             <span class="store-item-spec">${generaator.voimsus} MW</span>
             <span class="store-item-price">${hind} €</span>
 
@@ -238,8 +239,7 @@ function looPood() {
         .map(generaator =>
             looGeneraatoriKaart(
                 generaator,
-                PAIKESE_IKOON,
-                'Päikesepark'
+                PAIKESE_IKOON
             )
         )
         .join('');
@@ -254,8 +254,7 @@ function looPood() {
         .map(generaator =>
             looGeneraatoriKaart(
                 generaator,
-                TUULIKU_IKOON,
-                'Tuulik'
+                TUULIKU_IKOON
             )
         )
         .join('');
@@ -300,6 +299,8 @@ function uuendaSeadistus(tulemus) {
     // Uuendame mängijale kuuluvaid
     // päikesepaneele ja tuulikuid.
     kuvaOmatudGeneraatorid(seis);
+
+    kuvaOstuvoimalus(seis);
 }
 
 
@@ -568,3 +569,14 @@ function kuvaOmatudGeneraatorid(seis) {
 
 
 kuvaOmatudGeneraatorid(null);
+
+
+// Värvib ostunupu punaseks, kui mängijal pole selle seadme jaoks piisavalt raha.
+// Mängu puudumisel jätame nupud roheliseks, sest rahajääki pole veel teada.
+function kuvaOstuvoimalus(seis) {
+    document.querySelectorAll('.store-item[data-price]').forEach(kaart => {
+        const liigaKallis = Boolean(seis) && seis.balance < Number(kaart.dataset.price);
+
+        kaart.classList.toggle('too-expensive', liigaKallis);
+    });
+}
