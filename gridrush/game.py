@@ -281,14 +281,22 @@ class Kauplemismang:
 
         # Leiame suurima vara väärtuse ka vahepealsetel
         # hinnapunktidel, millest kell võis üle liikuda.
+        generaatorid = self._generaatorite_vaartus()
+
         tipp = max(
-            self.raha + self.energia * self.hinnad[i]["price"]
+            self.raha + self.energia * self.hinnad[i]["price"] + generaatorid
             for i in range(eelmine_indeks, self.indeks + 1)
         )
 
         # Salvestab ka lõpetatud mängupäeva.
         self._salvesta_ajalugu(tipp=round(tipp, 2))
 
+
+    def _generaatorite_vaartus(self):
+        return sum(
+            GENERAATORID[generaatori_id]["hind"]
+            for generaatori_id in self.omatud_generaatorid
+        )
 
     def _arvesta_generaatorite_myyk(self):
 
@@ -322,10 +330,12 @@ class Kauplemismang:
 
             perioodi_energia = 0.0
 
+            tootjad = (
+                self.omatud_generaatorid.items() if hind >= 0 else ()
+            )
+
             # Käime kõik mängija generaatorid läbi.
-            for generaatori_id, ostu_info in (
-                self.omatud_generaatorid.items()
-            ):
+            for generaatori_id, ostu_info in tootjad:
 
                 ostupaev, esimene_periood = ostu_info
 
@@ -359,8 +369,6 @@ class Kauplemismang:
             )
 
             # Raha lisandub kohe serveripoolsele mänguseisule.
-            # Negatiivse elektrihinna korral võib tulu
-            # olla negatiivne.
             self.raha = round(
                 self.raha + perioodi_tulu,
                 2
@@ -413,8 +421,14 @@ class Kauplemismang:
 
         hind = self.hinnad[self.indeks]
 
-        # Vara väärtus = raha + akus oleva elektri turuväärtus.
-        vara_vaartus = self.raha + self.energia * hind["price"]
+        generaatorite_vaartus = self._generaatorite_vaartus()
+
+        # Vara väärtus = raha + akus oleva elektri turuväärtus + generaatorid.
+        vara_vaartus = (
+            self.raha
+            + self.energia * hind["price"]
+            + generaatorite_vaartus
+        )
 
         if self.algsumma > 0:
             kasum = (
@@ -450,6 +464,8 @@ class Kauplemismang:
             "owned_generators": sorted(
                 self.omatud_generaatorid
             ),
+
+            "generator_value": generaatorite_vaartus,
 
             # Kogu mängu jooksul teenitud generaatorite tulu.
             "generator_revenue_total": self.generaatori_tulu,

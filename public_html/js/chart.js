@@ -560,6 +560,9 @@ async function uuendaNahtavaidHindu() {
     const oodatudPaev = graafikuPaev;
     const oodatudVersioon = paringuNumber;
 
+    // Jätame meelde, mitu toimingut oli enne hinnapäringu saatmist alustatud.
+    const oodatudToiming = window.kauplemine?.toiminguNumber;
+
     const paring = (async () => {
         const andmed = await kysiNahtavadHinnad();
 
@@ -578,15 +581,17 @@ async function uuendaNahtavaidHindu() {
 
             // Anname uuendatud rahajäägi
             // kauplemise kasutajaliidesele.
-            window.kauplemine?.uuendaSeis?.(
-                andmed.state
+            const kasutatud = window.kauplemine?.uuendaSeis?.(
+                andmed.state,
+                oodatudToiming
             );
-            
-            // Sünkroniseerime graafiku mängukella
-            // sama serveris kinnitatud seisuga.
-            synkroniseeriKell(
-                andmed.state
-            );
+
+            // Vananenud seisuga ei keera me ka graafiku kella tagasi.
+            if (kasutatud !== false) {
+                synkroniseeriKell(
+                    andmed.state
+                );
+            }
         }
 
 

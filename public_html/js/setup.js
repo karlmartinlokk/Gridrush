@@ -191,17 +191,9 @@ function looGeneraatoriKaart(generaator, ikoon, liik) {
             class="store-item locked"
             data-generator-id="${generaator.id}"
         >
-            <span class="store-item-name">
-                ${liik} ${generaator.nimi}
-            </span>
-
-            <span class="store-item-spec">
-                ${generaator.voimsus} MW
-            </span>
-
-            <span class="store-item-price">
-                ${hind} €
-            </span>
+            <span class="store-item-name">${liik} ${generaator.nimi}</span>
+            <span class="store-item-spec">${generaator.voimsus} MW</span>
+            <span class="store-item-price">${hind} €</span>
 
             <svg
                 class="store-item-icon"
