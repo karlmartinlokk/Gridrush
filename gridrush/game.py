@@ -23,6 +23,95 @@ PERIOODI_PIKKUS = PAEVA_PIKKUS / 96
 LUBATUD_KIIRUSED = (0.5, 1.0, 2.0, 5.0)
 
 
+def vali_sarnane_paev(
+    praegune_paev,
+    praegused_hinnad,
+    saadaval,
+    hiljutised=()
+):
+
+    # Praeguse päeva hinnaamplituud.
+    praegune_amplituud = (
+        max(h["price"] for h in praegused_hinnad)
+        - min(h["price"] for h in praegused_hinnad)
+    )
+
+    kandidaadid = []
+
+    for paev in saadaval:
+
+        # Võimalusel ei mängi järjest sama päeva.
+        if paev == praegune_paev:
+            continue
+
+        hinnad = loe_paev(paev)
+
+        if len(hinnad) != 96:
+            continue
+
+        amplituud = (
+            max(h["price"] for h in hinnad)
+            - min(h["price"] for h in hinnad)
+        )
+
+        # Mida väiksem erinevus, seda sarnasem päev.
+        erinevus = abs(
+            amplituud - praegune_amplituud
+        )
+
+        kandidaadid.append(
+            (erinevus, paev)
+        )
+
+    # Kui andmebaasis on ainult üks sobiv päev,
+    # lubame seda uuesti kasutada.
+    if not kandidaadid:
+        return praegune_paev
+
+    # Järjestame päevad sarnasuse järgi.
+    kandidaadid.sort(
+        key=lambda kandidaat: (
+            kandidaat[0],
+            kandidaat[1]
+        )
+    )
+
+    lubatud_erinevus = max(
+        10.0,
+        praegune_amplituud * 0.25
+    )
+
+    sobivad = [
+        paev
+        for erinevus, paev in kandidaadid
+        if erinevus <= lubatud_erinevus
+    ]
+
+    if not sobivad:
+        sobivad = [
+            paev
+            for _, paev in kandidaadid[:3]
+        ]
+
+    # Võimalusel väldime hiljuti mängitud päevi.
+    hiljutised = set(hiljutised)
+
+    mittekorduvad = [
+        paev
+        for paev in sobivad
+        if paev not in hiljutised
+    ]
+
+    # Kui leidub varem mängimata sobivaid päevi,
+    # eelistame neid. Muidu lubame kordusi.
+    if mittekorduvad:
+        sobivad = mittekorduvad
+
+    # Lõplik valik toimub kuni viie kõige
+    # sarnasema kandidaadi hulgast juhuslikult.
+    return random.choice(sobivad[:5])
+
+
 # Mängureegli rikkumine või vigane sisend; server vastab sellele koodiga 400.
 class ManguViga(ValueError):
     pass
@@ -78,6 +167,7 @@ class Kauplemismang:
         self.viimane_automaatselt_muudud = None
 
         self.paev = None
+        self.hiljutised_paevad = []
         self.hinnad = []
         self.indeks = 0
         self.paevade_arv = 0
@@ -746,6 +836,7 @@ class Kauplemismang:
             self.paeva_algvaartus = self.algsumma
             # Lähtestame raha, aku ja hinnapunkti.
             self.paev = paev
+            self.hiljutised_paevad = [paev]
             self.hinnad = hinnad
             self.paevade_arv = 1
             self.paeva_tehinguid = 0
@@ -860,12 +951,14 @@ class Kauplemismang:
                     "Järgmist hinnapäeva ei leitud."
                 )
 
-            # Valime kronoloogiliselt järgmise olemasoleva päeva.
-            # Andmebaasi lõpust liigume vajadusel esimesse päeva.
-            uus_paev = next(
-                (p for p in paevad if p > self.paev),
-                paevad[0]
+
+            uus_paev = vali_sarnane_paev(
+                praegune_paev=self.paev,
+                praegused_hinnad=self.hinnad,
+                saadaval=paevad,
+                hiljutised=self.hiljutised_paevad
             )
+
 
             uued_hinnad = self._loe_taispaev(uus_paev)
 
@@ -876,6 +969,7 @@ class Kauplemismang:
 
             # Vahetame päeva ja alustame indeksist 0.
             self.paev = uus_paev
+            self.hiljutised_paevad = (self.hiljutised_paevad + [uus_paev])[-4:]
             self.hinnad = uued_hinnad
             self.indeks = 0
             self.paevade_arv += 1
