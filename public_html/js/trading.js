@@ -310,16 +310,17 @@ window.kauplemine = {
 kuvaHind: (hind, indeks) => {
     if (!manguseis || paringKaib) return;
 
-    // Arvutame kuvatava vara väärtuse ja kasumiprotsendi.
+    // Arvutame kuvatava vara väärtuse ning päeva kasumi ja kasumiprotsendi.
+    // Akus oleva elektri väärtus on summa, mille selle müümisel päriselt saaks:
+    // hind korda aku kasutegur, negatiivse hinnaga aga 0, sest siis jääks elekter lihtsalt akku.
     // Akude ja generaatorite väärtus ei sõltu hinnast, seega võtame selle serveri seisust.
     const vara = manguseis.balance
-        + manguseis.energy * hind.price
+        + manguseis.energy * Math.max(hind.price, 0) * manguseis.sell_efficiency
         + (manguseis.equipment_value || 0);
 
-    const protsent = (
-        (vara - manguseis.initial_balance) /
-        manguseis.initial_balance
-    ) * 100;
+    // Kasumiprotsent on päevapõhine nagu serveris: võrdleme päeva alguse vara väärtusega.
+    const paevaAlgus = manguseis.day_start_value;
+    const protsent = paevaAlgus > 0 ? (vara - paevaAlgus) / paevaAlgus * 100 : 0;
 
     // Uuendame ainult brauseri kuvamisandmeid.
     // Päris tehinguhinna määrab endiselt Python.
@@ -329,6 +330,7 @@ kuvaHind: (hind, indeks) => {
         price: hind.price,
         timestamp: hind.timestamp,
         asset_value: Math.round(vara * 100) / 100,
+        day_profit: Math.round((vara - paevaAlgus) * 100) / 100,
         profit_percent: Math.round(protsent * 10) / 10
     };
 

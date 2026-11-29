@@ -104,6 +104,10 @@
   color: var(--color-loss);
 }
 
+#stat-profit.stats-positive {
+  color: var(--color-gain);
+}
+
 .stats-panel {
   min-width: 0;
   padding: 1rem;

@@ -38,7 +38,7 @@ class Kauplemismang:
         # Iga mängija saab oma mänguobjekti ja luku.
         self.lukk = Lock()
 
-        self.algsumma = 10000.0
+        self.algsumma = 1000.0
         self.raha = self.algsumma
         self.energia = 0
         self.aktiivne_aku = 'starter'
@@ -170,6 +170,7 @@ class Kauplemismang:
             # Jätame raha meelde, et andmebaasivea korral
             # oleks võimalik ost tagasi võtta.
             eelmine_raha = self.raha
+            eelmine_algvaartus = self.paeva_algvaartus
 
             # Arvestame ostuhinna mängijalt maha.
             self.raha = round(
@@ -182,6 +183,7 @@ class Kauplemismang:
                 self.paevade_arv,
                 esimene_periood
             )
+            self._arvesta_seadme_ost(ostuhind)
 
             try:
                 # Uuendame mängu vara väärtust statistikas.
@@ -191,6 +193,7 @@ class Kauplemismang:
                 # Kui salvestamine ebaõnnestus,
                 # võtame ostu tagasi.
                 self.raha = eelmine_raha
+                self.paeva_algvaartus = eelmine_algvaartus
 
                 del self.omatud_generaatorid[
                     generaatori_id
@@ -224,6 +227,7 @@ class Kauplemismang:
 
             self.raha = round(self.raha - aku_hind, 2)
             self.omatud_akud.add(aku_id)
+            self._arvesta_seadme_ost(aku_hind)
             return self._seis()
 
 
@@ -382,13 +386,7 @@ class Kauplemismang:
 
         # Leiame suurima vara väärtuse ka vahepealsetel
         # hinnapunktidel, millest kell võis üle liikuda.
-        seadmed = self._seadmete_vaartus()
-
-        tipp = (
-            self.raha
-            + self.energia * self.hinnad[eelmine_indeks]["price"]
-            + seadmed
-        )
+        tipp = self._vara_vaartus(self.hinnad[eelmine_indeks]["price"])
 
         # Täidame korraldust igal vahepeal alanud perioodil.
         for i in range(eelmine_indeks + 1, uus_indeks + 1):
@@ -396,21 +394,11 @@ class Kauplemismang:
 
             self._arvesta_generaatorite_myyk()
 
-            tipp = max(
-                tipp,
-                self.raha
-                + self.energia * self.hinnad[i]["price"]
-                + seadmed
-            )
+            tipp = max(tipp, self._vara_vaartus(self.hinnad[i]["price"]))
 
             self._taida_ootel_korraldus()
 
-            tipp = max(
-                tipp,
-                self.raha
-                + self.energia * self.hinnad[i]["price"]
-                + seadmed
-            )
+            tipp = max(tipp, self._vara_vaartus(self.hinnad[i]["price"]))
 
         # Päeva lõpus peatame mängu.
         if paev_loppeb:
@@ -428,6 +416,14 @@ class Kauplemismang:
             self.ootel_korraldus = None
 
         self._salvesta_ajalugu(tipp=round(tipp, 2))
+
+    def _vara_vaartus(self, hind):
+        energia = self.energia * max(hind, 0) * EFEKTIIVSUS
+        return self.raha + energia + self._seadmete_vaartus()
+
+    def _arvesta_seadme_ost(self, ostuhind):
+        kadu = ostuhind * (1 - SEADMETE_JAAKVAARTUS)
+        self.paeva_algvaartus = round(self.paeva_algvaartus - kadu, 2)
 
     def _seadmete_vaartus(self):
         ostuhinnad = sum(
@@ -577,17 +573,12 @@ class Kauplemismang:
         hind = self.hinnad[self.indeks]
 
         seadmete_vaartus = self._seadmete_vaartus()
+        vara_vaartus = self._vara_vaartus(hind["price"])
 
-        vara_vaartus = (
-            self.raha
-            + self.energia * hind["price"]
-            + seadmete_vaartus
-        )
-
-        if self.algsumma > 0:
+        if self.paeva_algvaartus > 0:
             kasum = (
-                (vara_vaartus - self.algsumma)
-                / self.algsumma
+                (vara_vaartus - self.paeva_algvaartus)
+                / self.paeva_algvaartus
             ) * 100
         else:
             kasum = 0.0
@@ -620,6 +611,7 @@ class Kauplemismang:
             ),
 
             "equipment_value": seadmete_vaartus,
+            "sell_efficiency": EFEKTIIVSUS,
             "generator_output_MW": self._generaatorite_voimsus(),
 
             # Kogu mängu jooksul teenitud generaatorite tulu.
@@ -654,6 +646,7 @@ class Kauplemismang:
             "day_trades": self.paeva_tehinguid,
             "trade_points": dict(self.tehingupunktid),
             "day_profit": round(vara_vaartus - self.paeva_algvaartus, 2),
+            "day_start_value": round(self.paeva_algvaartus, 2),
             'pending_order': (dict(self.ootel_korraldus) if self.ootel_korraldus is not None else None),
 
             "elapsed_seconds": round(self.mangitud_sekundid, 6),

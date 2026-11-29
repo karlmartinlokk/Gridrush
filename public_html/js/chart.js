@@ -264,7 +264,8 @@ function avaPaevaLopuTeavitus() {
 
 
 // Päeva tehingute arv ja kasum tulevad serverist (day_trades, day_profit).
-// Kasum on vara väärtuse muutus päeva jooksul, seega arvestab ka aku ostu.
+// Kasum on vara väärtuse muutus päeva jooksul: kauplemine, generaatorite tulu
+// ja akus oleva elektri hinnamuutus. Seadmete ostu väärtuse kadu server päeva kasumisse ei arvesta.
 function kuvaPaevaKokkuvote(seis) {
     const kokkuvote = document.getElementById('day-end-summary');
 
@@ -274,14 +275,18 @@ function kuvaPaevaKokkuvote(seis) {
     }
 
     const kasum = seis.day_profit;
+    const tehinguid = seis.day_trades;
     const kasumiElement = document.createElement('span');
 
-    kasumiElement.textContent =
-        `${kasum > 0 ? '+' : kasum < 0 ? '-' : ''}${vormindaEuro(Math.abs(kasum))}`;
+    // Kahjumi korral kirjutame "said kahjumit 100 €", mitte "teenisid kasumit -100 €".
+    // Miinusmärki siis ei pane, sest sõna "kahjum" juba ütleb seda.
+    kasumiElement.textContent = `${kasum > 0 ? '+' : ''}${vormindaEuro(Math.abs(kasum))}`;
     kasumiElement.className = kasum > 0 ? 'gain' : kasum < 0 ? 'loss' : '';
 
+    const tulemus = kasum < 0 ? 'said kahjumit' : 'teenisid kasumit';
+
     kokkuvote.replaceChildren(
-        `Tegid ${seis.day_trades} tehingut ning teenisid kasumit `,
+        `Tegid ${tehinguid} ${tehinguid === 1 ? 'tehingu' : 'tehingut'} ja ${tulemus} `,
         kasumiElement
     );
 }
