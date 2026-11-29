@@ -23,7 +23,6 @@ let hindadeParing = null;
 // kui brauser aeglustab taimerit, näiteks siis, kui aken on teise all.
 let avaldatudIndeks = 0;
 let avamiseKaader = null;
-let viimaneAvamine = 0;
 
 // Kui maha jäänud punkte on rohkem, näitame need kohe ilma animatsioonita
 // ja animeerime ainult viimase. Muidu kestaks järele jõudmine liiga kaua.
@@ -39,6 +38,15 @@ let sammKaib = false;
 // Tavakiirusel kestab üks mängupäev umbes kolm minutit.
 const TAVALINE_SAMM_MS = 180000 / 96;
 
+// Hinda küsime veidi pärast perioodi algust; kui server polnud veel uues perioodis, küsime uuesti.
+const PARINGU_VARU_MS = 30;
+const KORDUSE_VIIDE_MS = 40;
+
+// Punkt ilmub kindla viitega pärast perioodi algust, et päringute kõikumine ei paistaks.
+function kuvamiseViide() {
+    return Math.min(250, TAVALINE_SAMM_MS / kiirus / 3);
+}
+
 // Mängija valitud kiiruse kordaja
 let kiirus = 1;
 
@@ -46,7 +54,6 @@ let kiirus = 1;
 const kiiruseNupud = document.querySelectorAll(".speed-buttons button");
 
 // Leiame HTML-ist vajalikud elemendid.
-const kuupaev = document.getElementById("date");
 const teadeAeg = document.getElementById("graph-message-time");
 const teade = document.getElementById("graph-message-price");
 const teadeUhikud = document.getElementById("graph-message-unit");
@@ -70,7 +77,7 @@ const PERIOODI_PIKKUS_SEK = PAEVA_PIKKUS_SEK / 96;
 
 
 // Salvestame serveri kinnitatud mänguseisu ja mängukella lähtepunkti.
-function synkroniseeriKell(seis) {
+function synkroniseeriKell(seis, aeg = performance.now()) {
     serveriSeis = seis;
 
     // Kuvame serveri kinnitatud mängupäeva numbri.
@@ -87,7 +94,7 @@ function synkroniseeriKell(seis) {
         kaib: Boolean(seis.running)
     };
 
-    kellaKinnituseAeg = performance.now();
+    kellaKinnituseAeg = aeg;
 
     // Näitame HTML-is serveris kehtivat mängukiirust.
     kiiruseNupud.forEach(nupp => {
@@ -197,10 +204,7 @@ async function muudaKiirust(event) {
             // Uus kiirus rakendub ka kohaliku graafiku uuendamisele.
             peataTaimer();
 
-            taimer = setInterval(
-                lisaPunkt,
-                TAVALINE_SAMM_MS / kiirus
-            );
+            kaivitaTaimer();
         }
 
     } catch (viga) {
@@ -247,9 +251,47 @@ function kell(timestamp) {
 // Serveri mängukell ei muutu.
 function peataTaimer() {
     if (taimer !== null) {
-        clearInterval(taimer);
+        clearTimeout(taimer);
         taimer = null;
     }
+}
+
+
+// Brauseri hetk (performance.now()), millal antud hinnaperiood algab.
+function perioodiAlgus(indeks) {
+    if (!kellaKinnitus) return performance.now();
+
+    return kellaKinnituseAeg +
+        (indeks * PERIOODI_PIKKUS_SEK - kellaKinnitus.sekundid) /
+        kellaKinnitus.kiirus * 1000;
+}
+
+
+// Ajastab järgmise hinnakontrolli perioodi algusele (setInterval tekitas punktipaare).
+function kaivitaTaimer(viide) {
+    if (taimer !== null) clearTimeout(taimer);
+
+    if (viide === undefined) {
+        const jargmine = Math.min(
+            hinnad.length || 96,
+            Math.floor(praeguneManguaeg() / PERIOODI_PIKKUS_SEK) + 1
+        );
+
+        viide = Math.max(0, perioodiAlgus(jargmine) - performance.now()) + PARINGU_VARU_MS;
+    }
+
+    taimer = setTimeout(() => {
+        taimer = null;
+        lisaPunkt();
+
+        if (taimer !== null || paevLabi || sammKaib) return;
+
+        if (kellaKinnitus?.kaib) {
+            kaivitaTaimer();
+        } else {
+            uuendaNupud();
+        }
+    }, viide);
 }
 
 
@@ -264,7 +306,8 @@ function avaPaevaLopuTeavitus() {
 
 
 // Päeva tehingute arv ja kasum tulevad serverist (day_trades, day_profit).
-// Kasum on vara väärtuse muutus päeva jooksul, seega arvestab ka aku ostu.
+// Kasum on vara väärtuse muutus päeva jooksul: kauplemine, generaatorite tulu
+// ja akus oleva elektri hinnamuutus. Seadmete ostu väärtuse kadu server päeva kasumisse ei arvesta.
 function kuvaPaevaKokkuvote(seis) {
     const kokkuvote = document.getElementById('day-end-summary');
 
@@ -274,14 +317,18 @@ function kuvaPaevaKokkuvote(seis) {
     }
 
     const kasum = seis.day_profit;
+    const tehinguid = seis.day_trades;
     const kasumiElement = document.createElement('span');
 
-    kasumiElement.textContent =
-        `${kasum > 0 ? '+' : kasum < 0 ? '-' : ''}${vormindaEuro(Math.abs(kasum))}`;
+    // Kahjumi korral kirjutame "said kahjumit 100 €", mitte "teenisid kasumit -100 €".
+    // Miinusmärki siis ei pane, sest sõna "kahjum" juba ütleb seda.
+    kasumiElement.textContent = `${kasum > 0 ? '+' : ''}${vormindaEuro(Math.abs(kasum))}`;
     kasumiElement.className = kasum > 0 ? 'gain' : kasum < 0 ? 'loss' : '';
 
+    const tulemus = kasum < 0 ? 'said kahjumit' : 'teenisid kasumit';
+
     kokkuvote.replaceChildren(
-        `Tegid ${seis.day_trades} tehingut ning teenisid kasumit `,
+        `Tegid ${tehinguid} ${tehinguid === 1 ? 'tehingu' : 'tehingut'} ja ${tulemus} `,
         kasumiElement
     );
 }
@@ -331,12 +378,9 @@ async function alustaUutPaeva() {
 
         // Salvestame serveri kinnitatud uue päeva.
         synkroniseeriKell(seis);
-        kuupaev.value = seis.date;
 
         // Laeme uue päeva graafiku ilma mängu lähtestamata.
-        const korras = await laadiGraafik({
-            sailitaMang: true
-        });
+        const korras = await laadiGraafik(seis.date);
 
         if (!korras) {
             throw new Error('Uue päeva hindu ei saanud laadida.');
@@ -355,10 +399,7 @@ async function alustaUutPaeva() {
         peidaPaevaLopuTeavitus();
 
         // Graafik liigub edaspidi ilma iga hinnapunkti POST-päringuta.
-        taimer = setInterval(
-            lisaPunkt,
-            TAVALINE_SAMM_MS / kiirus
-        );
+        kaivitaTaimer();
 
         window.kauplemine.teata(
             `Algas uus mängupäev: ${seis.date}`
@@ -395,12 +436,6 @@ function uuendaNupud() {
     playPauseNupp.setAttribute(
         'aria-label', kaib ? 'Peata' : 'Käivita'
     );
-
-    // Kuupäeva vahetamine pole käiva mängu ajal lubatud.
-    document.getElementById('load').disabled =
-        lukus || kaib || sammKaib;
-
-    kuupaev.disabled = lukus || kaib || sammKaib;
 }
 
 
@@ -509,16 +544,18 @@ async function kinnitaPaevaLopp() {
         } else if (seis.running) {
             // Server ei ole veel päeva lõppu jõudnud.
             // Jätkame serveri kinnitatud mängukella järgi.
-            taimer = setInterval(
-                lisaPunkt,
-                TAVALINE_SAMM_MS / kiirus
-            );
+            kaivitaTaimer();
         }
 
     } catch (viga) {
-        window.kauplemine?.teata(
-            `Viga päeva lõpetamisel: ${viga.message}`
-        );
+        if (window.kauplemine?.toimetab) {
+            // Tehing vms päring oli pooleli, proovime varsti uuesti.
+            setTimeout(() => void kinnitaPaevaLopp(), KORDUSE_VIIDE_MS);
+        } else {
+            window.kauplemine?.teata(
+                `Viga päeva lõpetamisel: ${viga.message}`
+            );
+        }
 
     } finally {
         sammKaib = false;
@@ -554,6 +591,11 @@ async function kysiNahtavadHinnad() {
         throw new Error('Server tagastas vigased hinnaandmed.');
     }
 
+    // Server saadab teate ainult korra, kui ootel korraldus tühistati või päev lõppes.
+    if (andmed.order_notice) {
+        window.kauplemine?.teata(andmed.order_notice);
+    }
+
     return andmed;
 }
 
@@ -575,7 +617,10 @@ async function uuendaNahtavaidHindu() {
     const oodatudToiming = window.kauplemine?.toiminguNumber;
 
     const paring = (async () => {
+        const saadetud = performance.now();
         const andmed = await kysiNahtavadHinnad();
+
+        const moodetud = (saadetud + performance.now()) / 2;
 
         // Vana päringu vastus ei tohi muuta uut mängu või päeva.
         if (
@@ -587,18 +632,8 @@ async function uuendaNahtavaidHindu() {
 
         hinnad = andmed.prices;
         avaldatudIndeks = andmed.index;
-                // Uuendame raha, energiat ja ootel korraldust serverist.
-        if (
-            window.kauplemine?.aktiivne &&
-            !window.kauplemine.toimetab
-        ) {
-            await window.kauplemine.taasta();
-        }
 
         if (andmed.state?.active) {
-
-            // Anname uuendatud rahajäägi
-            // kauplemise kasutajaliidesele.
             const kasutatud = window.kauplemine?.uuendaSeis?.(
                 andmed.state,
                 oodatudToiming
@@ -606,12 +641,13 @@ async function uuendaNahtavaidHindu() {
 
             // Vananenud seisuga ei keera me ka graafiku kella tagasi.
             if (kasutatud !== false) {
-                synkroniseeriKell(
-                    andmed.state
-                );
+                synkroniseeriKell(andmed.state, moodetud);
+
+                if (andmed.state.day_finished && !paevLabi) {
+                    void kinnitaPaevaLopp();
+                }
             }
         }
-
 
         if (avaldatudIndeks > hetkeIndeks) {
             if (avamiseKaader === null) naitaAvaldatudPunktid();
@@ -634,18 +670,11 @@ async function uuendaNahtavaidHindu() {
 
 // Näitame serveri avaldatud punkte ükshaaval, et iga uus punkt
 // tuleks eelmise juurest, ka siis, kui server andis korraga mitu.
-// requestAnimationFrame ei jää nähtaval lehel maha nagu aeglustatud setTimeout,
-// ja peidetud lehel ootab see, kuni leht jälle nähtavale tuleb.
-function naitaAvaldatudPunktid(aeg = performance.now()) {
+// Iga punkt ilmub oma ajal (perioodi algus + kuvamiseViide); hilinenud punkt kohe.
+function naitaAvaldatudPunktid() {
     avamiseKaader = null;
 
     if (!chart || hetkeIndeks >= avaldatudIndeks) return;
-
-    // Järgmine punkt tuleb poole hinnaperioodi pärast, kuid mitte harvem kui 300 ms järel.
-    if (aeg - viimaneAvamine < Math.min(300, TAVALINE_SAMM_MS / kiirus / 2)) {
-        avamiseKaader = requestAnimationFrame(naitaAvaldatudPunktid);
-        return;
-    }
 
     if (avaldatudIndeks - hetkeIndeks > SUJUVAID_PUNKTE_MAX) {
         const andmed = chart.data.datasets[0].data;
@@ -661,12 +690,18 @@ function naitaAvaldatudPunktid(aeg = performance.now()) {
         chart.update('none');
     }
 
+    const ootus = perioodiAlgus(hetkeIndeks + 1) + kuvamiseViide() - performance.now();
+
+    if (ootus > 1 && kellaKinnitus?.kaib) {
+        avamiseKaader = setTimeout(naitaAvaldatudPunktid, ootus);
+        return;
+    }
+
     hetkeIndeks++;
-    viimaneAvamine = aeg;
     kuvaSeis();
 
     if (hetkeIndeks < avaldatudIndeks) {
-        avamiseKaader = requestAnimationFrame(naitaAvaldatudPunktid);
+        avamiseKaader = setTimeout(naitaAvaldatudPunktid, 0);
     }
 }
 
@@ -692,7 +727,12 @@ function lisaPunkt() {
 
     if (uusIndeks > avaldatudIndeks && !hindadeParing) {
         // Server otsustab, kas vastav hinnaperiood on saabunud.
-        void uuendaNahtavaidHindu().catch(viga => {
+        // Kui server polnud veel nii kaugel, küsime varsti uuesti.
+        void uuendaNahtavaidHindu().then(() => {
+            if (avaldatudIndeks < uusIndeks && taimer !== null && !paevLabi) {
+                kaivitaTaimer(KORDUSE_VIIDE_MS);
+            }
+        }).catch(viga => {
             window.kauplemine?.teata(`Viga: ${viga.message}`);
         });
     }
@@ -748,11 +788,8 @@ async function alustaGraafik({ automaatne = false } = {}) {
             }
 
         } else if (!window.kauplemine.aktiivne) {
-            // Kui kasutaja laadis käsitsi kindla kuupäeva,
-            // alustame sellel päeval uut mängu.
-            seis = await window.kauplemine.alusta(
-                chart ? kuupaev.value : undefined
-            );
+            // Uue mängu päeva valib server.
+            seis = await window.kauplemine.alusta();
 
         } else {
             // Play-nupp jätkab olemasolevat mängu pausilt.
@@ -768,11 +805,7 @@ async function alustaGraafik({ automaatne = false } = {}) {
         // Vajadusel laadime õige päeva hinnad.
         // Mängija raha ja akut see ei lähtesta.
         if (!chart || graafikuPaev !== seis.date) {
-            kuupaev.value = seis.date;
-
-            const korras = await laadiGraafik({
-                sailitaMang: true
-            });
+            const korras = await laadiGraafik(seis.date);
 
             if (!korras) {
                 throw new Error('Graafikut ei saanud laadida.');
@@ -817,10 +850,7 @@ async function alustaGraafik({ automaatne = false } = {}) {
 
         // Kohalik taimer ainult joonistab hinnapunkte.
         // Iga punkti kohta ei tehta serveripäringut.
-        taimer = setInterval(
-            lisaPunkt,
-            TAVALINE_SAMM_MS / kiirus
-        );
+        kaivitaTaimer();
 
         window.kauplemine.teata('Mäng käib.');
 
@@ -906,34 +936,10 @@ function lulitaGraafik() {
 }
 
 
-// Laeme valitud päeva hinnad SQLite'ist API kaudu.
-async function laadiGraafik({ sailitaMang = false } = {}) {
+// Laeme serveri mängupäeva (paev) hinnad graafikule. Mängu see ei lähtesta.
+async function laadiGraafik(paev) {
     // Väldime mitut samaaegset graafiku laadimist.
     if (laadimine) return false;
-
-    // Käsitsi laadimisel lähtestame mängu,
-    // automaatsel või kinnitatud päevavahetusel mitte.
-    if (!sailitaMang) {
-        if (
-            kaivitamine ||
-            sammKaib ||
-            window.kauplemine?.toimetab
-        ) return false;
-
-        // Käsitsi päeva vahetamine lõpetab vana päeva oleku.
-        paevLabi = false;
-        peidaPaevaLopuTeavitus();
-
-        peataTaimer();
-
-        // Käsitsi valitud päeva käivitamisel loob Python uue mängu.
-        window.kauplemine?.nulli();
-        serveriSeis = null;
-        kellaKinnitus = null;
-
-        // Käsitsi uue päeva valimisel eemaldame vana mängu loenduri.
-        paevadeLoendur.textContent = 'Päev -';
-    }
 
     laadimine = true;
 
@@ -954,7 +960,7 @@ async function laadiGraafik({ sailitaMang = false } = {}) {
     hinnad = [];
     hetkeIndeks = 0;
     avaldatudIndeks = 0;
-    cancelAnimationFrame(avamiseKaader);
+    clearTimeout(avamiseKaader);
     avamiseKaader = null;
     nahtudIndeksid.clear();
     graafikuPaev = "";
@@ -978,13 +984,6 @@ async function laadiGraafik({ sailitaMang = false } = {}) {
     }
 
     try {
-        if (!sailitaMang) {
-            // Käsitsi kuupäeva laadimine alustab valitud päeval
-            // uue mängu, mis jääb kuni Play vajutamiseni pausile.
-            const seis = await window.kauplemine.alusta(kuupaev.value);
-            synkroniseeriKell(seis);
-        }
-
         // Anti-cheat: küsime ainult serveris juba avanenud hindu.
         const andmed = await kysiNahtavadHinnad();
 
@@ -993,8 +992,8 @@ async function laadiGraafik({ sailitaMang = false } = {}) {
             return false;
         }
 
-        if (andmed.date !== kuupaev.value) {
-            throw new Error('Serveri mängupäev ei vasta valitud kuupäevale.');
+        if (andmed.date !== paev) {
+            throw new Error('Serveri mängupäev ei vasta oodatud kuupäevale.');
         }
 
         hinnad = andmed.prices;
@@ -1230,11 +1229,6 @@ async function laadiGraafik({ sailitaMang = false } = {}) {
 }
 
 
-// Seome kuupäeva laadimise nupu funktsiooniga.
-document.getElementById("load").addEventListener(
-    "click", () => laadiGraafik()
-);
-
 // Seome kiiruse muutmise nupud.
 kiiruseNupud.forEach(nupp => {
     nupp.addEventListener("click", muudaKiirust);
@@ -1243,11 +1237,6 @@ kiiruseNupud.forEach(nupp => {
 // Seome Play/Pause-nupu.
 playPauseNupp.addEventListener(
     "click", lulitaGraafik
-);
-
-// Kuupäeva käsitsi muutmisel laadime valitud päeva.
-kuupaev.addEventListener(
-    "change", () => laadiGraafik()
 );
 
 

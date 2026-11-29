@@ -159,6 +159,18 @@ function kuvaStatistika(s) {
 
 // GRAAFIKUD
 
+function cssVarvAlfaga(nimi, alfa) {
+    // Chart.js vajab läbipaistvat värvi rgba() kujul, seega teeme selle CSS-i muutujast.
+    // Lõuendi fillStyle tagastab läbipaistmatu värvi alati kujul #rrggbb.
+    const louend = document.createElement("canvas").getContext("2d");
+    louend.fillStyle = cssVarv(nimi);
+
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(louend.fillStyle.slice(i, i + 2), 16));
+
+    return `rgba(${r}, ${g}, ${b}, ${alfa})`;
+}
+
+
 function cssVarv(nimi) {
     return getComputedStyle(document.documentElement)
         .getPropertyValue(nimi)
@@ -281,7 +293,7 @@ function looVaraGraafik(paevad, algus) {
                 clip: 8,
                 borderColor: roheline,
                 borderWidth: 2,
-                backgroundColor: "rgba(108, 203, 184, 0.1)",
+                backgroundColor: cssVarvAlfaga("--color-charging", 0.1),
                 fill: "start",
                 pointBackgroundColor: roheline,
                 pointRadius: 2,
@@ -319,12 +331,12 @@ function looKasumiGraafik(paevad, algus) {
             datasets: [{
                 data: paevad.map(paev => paev.profit),
                 backgroundColor: varvid(
-                    "rgba(108, 203, 184, 0.3)",
-                    "rgba(255, 60, 34, 0.3)"
+                    cssVarvAlfaga("--color-charging", 0.3),
+                    cssVarvAlfaga("--color-loss", 0.3)
                 ),
                 hoverBackgroundColor: varvid(
-                    "rgba(108, 203, 184, 0.5)",
-                    "rgba(255, 60, 34, 0.5)"
+                    cssVarvAlfaga("--color-charging", 0.5),
+                    cssVarvAlfaga("--color-loss", 0.5)
                 ),
                 borderColor: varvid(
                     cssVarv("--color-charging"),

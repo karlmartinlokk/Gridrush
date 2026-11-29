@@ -61,9 +61,7 @@
     <main>
         <div class="page-title">
             <h1>Simulatsioon</h1>
-            <div class="controls day-controls">
-                <input type="date" id="date" value="2025-10-02">
-                <button type="button" id="load">Laadi hinnad</button>
+            <div class="day-controls">
                 <div id="day-count" aria-live="polite">Päev -</div>
             </div>
         </div>
@@ -163,21 +161,82 @@
                         <rect id="battery-fill" class="battery-fill" x="8" y="8" width="0" height="84" rx="7" fill="url(#battery-fill-grad)"/>
                         <text class="battery-label" x="100" y="50">Starter</text>
                         <g clip-path="url(#battery-clip)">
-                            <use href="#battery-lines" stroke="#0B1118" stroke-opacity="0.45"/>
+                            <use href="#battery-lines" style="stroke: var(--color-bg-secondary)" stroke-opacity="0.45"/>
                             <text class="battery-label battery-label-dark" x="100" y="50">Starter</text>
                             <rect class="battery-shine" x="-40" width="40" height="100" fill="url(#battery-shine-grad)"/>
                         </g>
                     </svg>
                     <span class="battery-wire" aria-hidden="true"></span>
-                    <span class="battery-percent">0%</span>
+                    <div class="battery-reading">
+                        <span class="battery-percent">0%</span>
+                        <span class="battery-capacity"> x / {max} MWh</span>
+                    </div>
                 </div>
-                <span class="battery-capacity"> x / {max} MWh</span>
             </div>
             <div class="ri-automatic">
-                Automaatiseerimine
+                Automaatiseerimine 
+                (tulevikus)
             </div>
-            <div class="ri-setup"> 
-                Taristu
+            <div class="ri-setup">
+                <div class="ri-setup-summary">
+                    <h2 class="ri-setup-title">Taristu</h2>
+                    <p class="ri-setup-hint">Osta poest generaatoreid, et passiivset tulu teenida.</p>
+                    <dl class="ri-setup-sources">
+                        <div class="ri-setup-source solar">
+                            <dt>
+                                <svg class="ri-setup-icon" viewBox="0 0 48 48" aria-hidden="true">
+                                    <use class="ri-setup-panel" href="img/icons/icons.svg#icon-solar-panel"/>
+                                    <use class="ri-setup-sun" href="img/icons/icons.svg#icon-sun"/>
+                                </svg>
+                                <span class="ri-setup-name">
+                                    Päike
+                                    <span class="ri-setup-count ri-setup-solar-count">0 generaatorit</span>
+                                </span>
+                            </dt>
+                            <dd>
+                                <span class="ri-setup-wire" aria-hidden="true"></span>
+                                <span class="ri-setup-reading">
+                                    <span class="ri-setup-now ri-setup-solar">0 MW</span>
+                                    <span class="ri-setup-max ri-setup-solar-max">/ 0 MW</span>
+                                </span>
+                            </dd>
+                        </div>
+                        <div class="ri-setup-source wind">
+                            <dt>
+                                <svg class="ri-setup-icon" viewBox="0 0 48 48" aria-hidden="true">
+                                    <use class="ri-setup-gust" href="img/icons/icons.svg#icon-wind"/>
+                                    <use class="ri-setup-tower" href="img/icons/icons.svg#icon-turbine-tower"/>
+                                    <use class="ri-setup-rotor" href="img/icons/icons.svg#icon-turbine-rotor"/>
+                                </svg>
+                                <span class="ri-setup-name">
+                                    Tuul
+                                    <span class="ri-setup-count ri-setup-wind-count">0 generaatorit</span>
+                                </span>
+                            </dt>
+                            <dd>
+                                <span class="ri-setup-wire" aria-hidden="true"></span>
+                                <span class="ri-setup-reading">
+                                    <span class="ri-setup-now ri-setup-wind">0 MW</span>
+                                    <span class="ri-setup-max ri-setup-wind-max">/ 0 MW</span>
+                                </span>
+                            </dd>
+                        </div>
+                    </dl>
+                    <dl class="ri-setup-totals">
+                        <div class="ri-setup-row ri-setup-total">
+                            <dt>Kogutoodang</dt>
+                            <dd class="ri-setup-capacity">0 MW</dd>
+                        </div>
+                        <div class="ri-setup-row">
+                            <dt>Täna toodetud</dt>
+                            <dd class="ri-setup-energy">0 MWh</dd>
+                        </div>
+                        <div class="ri-setup-row">
+                            <dt>Täna teenitud</dt>
+                            <dd class="ri-setup-revenue">+0,00 €</dd>
+                        </div>
+                    </dl>
+                </div>
             </div>
         </div>
     </main>

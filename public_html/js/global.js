@@ -50,9 +50,91 @@ function leiaAkuTuup(mahutavus, voimsus) {
 }
 
 
+// Eesti keeles on ainsus ainult ühe generaatori puhul: 1 generaator, 0 või 2 generaatorit.
+function generaatoriteArv(arv) {
+    return `${arv} ${arv === 1 ? 'generaator' : 'generaatorit'}`;
+}
+
+
+function vormindaMW(arv) {
+    return `${Number(arv).toLocaleString('et-EE', { maximumFractionDigits: 1 })} MW`;
+}
+
+
+// Tuuliku rootori kiirus sõltub sellest, kui suure osa nimivõimsusest tuul praegu annab.
+// Kasutame kolme astet, sest animatsiooni kestuse pidev muutmine paneks rootori hüppama.
+function rootoriKiirus(tegur) {
+    if (tegur < 0.25) return 'slow';
+    if (tegur < 0.5) return 'medium';
+    return 'fast';
+}
+
+
+// Märgib generaatoritüübi rea tootvaks, et juhe ja ikooni animatsioon käivituks.
+function kuvaAllikas(kast, tuup, praegu, nimivoimsus, arv) {
+    kast.querySelector(`.ri-setup-source.${tuup}`).classList.toggle('producing', praegu > 0);
+    kast.querySelector(`.ri-setup-${tuup}`).textContent = vormindaMW(praegu);
+    kast.querySelector(`.ri-setup-${tuup}-max`).textContent = `/ ${vormindaMW(nimivoimsus)}`;
+    kast.querySelector(`.ri-setup-${tuup}-count`).textContent = generaatoriteArv(arv);
+}
+
+
+// Kuvab paremal paneelil "Taristu" kastis mängija generaatorite hetketootluse ja päeva kokkuvõtte.
+// Ilma generaatoriteta on väärtused nullid ja nähtaval on vihje poe kohta.
+function kuvaTaristu(s) {
+    const kast = document.querySelector('.ri-setup');
+    if (!kast) return;
+
+    const omatud = s?.owned_generators || [];
+    const praegu = s?.generator_output_MW || { solar: 0, wind: 0 };
+
+    // Pausi ajal aeg ei liigu ja generaatorid ei tooda, seega peatame ka animatsioonid.
+    kast.classList.toggle('paused', !s?.running);
+
+    // Poe vihjet näitame ainult siis, kui mängijal pole veel ühtegi generaatorit.
+    kast.querySelector('.ri-setup-hint').hidden = omatud.length > 0;
+
+    // Nimivõimsused võtame serveri saadetud mudelitest, et need ühtiksid Pythoni andmetega.
+    let paike = 0;
+    let tuul = 0;
+    let paikeseArv = 0;
+    let tuuleArv = 0;
+
+    omatud.forEach(id => {
+        const mudel = s.generator_models[id];
+
+        if (mudel.tuup === 'solar') {
+            paike += mudel.voimsus;
+            paikeseArv++;
+        } else {
+            tuul += mudel.voimsus;
+            tuuleArv++;
+        }
+    });
+
+    const energia = Number(s?.generator_energy_today_MWh || 0).toLocaleString('et-EE', {
+        maximumFractionDigits: 1
+    });
+
+    kuvaAllikas(kast, 'solar', praegu.solar, paike, paikeseArv);
+    kuvaAllikas(kast, 'wind', praegu.wind, tuul, tuuleArv);
+
+    kast.querySelector('.ri-setup-source.wind').dataset.speed =
+        rootoriKiirus(tuul > 0 ? praegu.wind / tuul : 0);
+
+    kast.querySelector('.ri-setup-capacity').textContent = vormindaMW(praegu.solar + praegu.wind);
+    kast.querySelector('.ri-setup-energy').textContent = `${energia} MWh`;
+    // Generaatorid müüvad ainult mittenegatiivse hinnaga, seega on päeva tulu alati null või positiivne.
+    kast.querySelector('.ri-setup-revenue').textContent = `+${vormindaEuro(s?.generator_revenue_today || 0)}`;
+}
+
+
 // Kuvab mänguseisu parempoolses paneelis. Kui mängu pole alustatud, on s null.
 function kuvaParemPaneel(s) {
     const leiaElement = valija => document.querySelector(valija);
+
+    // Kutsume kohe alguses välja, sest kasumiprotsendi osa võib funktsiooni varem lõpetada.
+    kuvaTaristu(s);
 
     // Rahajääk ja aku täituvus
     leiaElement('.ri-money-sum span').textContent =
@@ -98,7 +180,7 @@ function kuvaParemPaneel(s) {
     if (muutus > 0) {
         muutusElement.style.color = 'var(--color-charging)';
     } else if (muutus < 0) {
-        muutusElement.style.color = 'var(--color-loss, #8f4a4a)';
+        muutusElement.style.color = 'var(--color-loss)';
     } else {
         muutusElement.style.color = 'var(--color-text-tertiary)';
     }
@@ -145,6 +227,7 @@ async function laadiParemPaneel() {
         ) {
             kuvaOmatudGeneraatorid(seis);
         }
+        if (typeof kuvaOstuvoimalus === 'function') kuvaOstuvoimalus(seis);
 
         return seis;
 

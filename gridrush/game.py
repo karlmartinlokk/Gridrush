@@ -12,13 +12,16 @@ from gridrush.statistics import loo_mang, salvesta_seis
 from gridrush.db import loe_paev, saadaval_paevad
 from gridrush.day_filter import paeva_piirid
 from gridrush.batteries import AKUD, EFEKTIIVSUS
-from gridrush.generators import GENERAATORID, perioodi_toodang
+from gridrush.generators import GENERAATORID, perioodi_toodang, tootmistegur
 
 
 # Üks mängupäev kestab tavakiirusel kolm minutit.
 # Iga päev sisaldab 96 elektrihinna perioodi.
 PAEVA_PIKKUS = 180.0
 PERIOODI_PIKKUS = PAEVA_PIKKUS / 96
+
+# Ostetud seadmed lisavad 80% oma ostuhinnast vara väärtusesse juurde.
+SEADMETE_JAAKVAARTUS = 0.8 
 
 LUBATUD_KIIRUSED = (0.5, 1.0, 2.0, 5.0)
 
@@ -167,6 +170,7 @@ class Kauplemismang:
             # Jätame raha meelde, et andmebaasivea korral
             # oleks võimalik ost tagasi võtta.
             eelmine_raha = self.raha
+            eelmine_algvaartus = self.paeva_algvaartus
 
             # Arvestame ostuhinna mängijalt maha.
             self.raha = round(
@@ -179,6 +183,7 @@ class Kauplemismang:
                 self.paevade_arv,
                 esimene_periood
             )
+            self._arvesta_seadme_ost(ostuhind)
 
             try:
                 # Uuendame mängu vara väärtust statistikas.
@@ -188,6 +193,7 @@ class Kauplemismang:
                 # Kui salvestamine ebaõnnestus,
                 # võtame ostu tagasi.
                 self.raha = eelmine_raha
+                self.paeva_algvaartus = eelmine_algvaartus
 
                 del self.omatud_generaatorid[
                     generaatori_id
@@ -221,6 +227,7 @@ class Kauplemismang:
 
             self.raha = round(self.raha - aku_hind, 2)
             self.omatud_akud.add(aku_id)
+            self._arvesta_seadme_ost(aku_hind)
             return self._seis()
 
 
@@ -379,13 +386,7 @@ class Kauplemismang:
 
         # Leiame suurima vara väärtuse ka vahepealsetel
         # hinnapunktidel, millest kell võis üle liikuda.
-        generaatorid = self._generaatorite_vaartus()
-
-        tipp = (
-            self.raha
-            + self.energia * self.hinnad[eelmine_indeks]["price"]
-            + generaatorid
-        )
+        tipp = self._vara_vaartus(self.hinnad[eelmine_indeks]["price"])
 
         # Täidame korraldust igal vahepeal alanud perioodil.
         for i in range(eelmine_indeks + 1, uus_indeks + 1):
@@ -393,21 +394,11 @@ class Kauplemismang:
 
             self._arvesta_generaatorite_myyk()
 
-            tipp = max(
-                tipp,
-                self.raha
-                + self.energia * self.hinnad[i]["price"]
-                + generaatorid
-            )
+            tipp = max(tipp, self._vara_vaartus(self.hinnad[i]["price"]))
 
             self._taida_ootel_korraldus()
 
-            tipp = max(
-                tipp,
-                self.raha
-                + self.energia * self.hinnad[i]["price"]
-                + generaatorid
-            )
+            tipp = max(tipp, self._vara_vaartus(self.hinnad[i]["price"]))
 
         # Päeva lõpus peatame mängu.
         if paev_loppeb:
@@ -426,11 +417,37 @@ class Kauplemismang:
 
         self._salvesta_ajalugu(tipp=round(tipp, 2))
 
-    def _generaatorite_vaartus(self):
-        return sum(
+    def _vara_vaartus(self, hind):
+        energia = self.energia * max(hind, 0) * EFEKTIIVSUS
+        return self.raha + energia + self._seadmete_vaartus()
+
+    def _arvesta_seadme_ost(self, ostuhind):
+        kadu = ostuhind * (1 - SEADMETE_JAAKVAARTUS)
+        self.paeva_algvaartus = round(self.paeva_algvaartus - kadu, 2)
+
+    def _seadmete_vaartus(self):
+        ostuhinnad = sum(
             GENERAATORID[generaatori_id]["hind"]
             for generaatori_id in self.omatud_generaatorid
-        )
+        ) + sum(AKUD[aku_id]["hind"] for aku_id in self.omatud_akud)
+
+        return round(ostuhinnad * SEADMETE_JAAKVAARTUS, 2)
+
+    def _generaatorite_voimsus(self):
+        voimsus = {"solar": 0.0, "wind": 0.0}
+        hind = self.hinnad[self.indeks]
+
+        if self.paev_labi or hind["price"] < 0:
+            return voimsus
+
+        for generaatori_id, (ostupaev, esimene_periood) in self.omatud_generaatorid.items():
+            if ostupaev == self.paevade_arv and self.indeks < esimene_periood:
+                continue
+
+            mudel = GENERAATORID[generaatori_id]
+            voimsus[mudel["tuup"]] += mudel["voimsus"] * tootmistegur(mudel["tuup"], hind["timestamp"])
+
+        return {tuup: round(mw, 2) for tuup, mw in voimsus.items()}
 
     def _arvesta_generaatorite_myyk(self):
 
@@ -555,19 +572,13 @@ class Kauplemismang:
 
         hind = self.hinnad[self.indeks]
 
-        generaatorite_vaartus = self._generaatorite_vaartus()
+        seadmete_vaartus = self._seadmete_vaartus()
+        vara_vaartus = self._vara_vaartus(hind["price"])
 
-        # Vara väärtus = raha + akus oleva elektri turuväärtus + generaatorid.
-        vara_vaartus = (
-            self.raha
-            + self.energia * hind["price"]
-            + generaatorite_vaartus
-        )
-
-        if self.algsumma > 0:
+        if self.paeva_algvaartus > 0:
             kasum = (
-                (vara_vaartus - self.algsumma)
-                / self.algsumma
+                (vara_vaartus - self.paeva_algvaartus)
+                / self.paeva_algvaartus
             ) * 100
         else:
             kasum = 0.0
@@ -599,7 +610,9 @@ class Kauplemismang:
                 self.omatud_generaatorid
             ),
 
-            "generator_value": generaatorite_vaartus,
+            "equipment_value": seadmete_vaartus,
+            "sell_efficiency": EFEKTIIVSUS,
+            "generator_output_MW": self._generaatorite_voimsus(),
 
             # Kogu mängu jooksul teenitud generaatorite tulu.
             "generator_revenue_total": self.generaatori_tulu,
@@ -633,6 +646,7 @@ class Kauplemismang:
             "day_trades": self.paeva_tehinguid,
             "trade_points": dict(self.tehingupunktid),
             "day_profit": round(vara_vaartus - self.paeva_algvaartus, 2),
+            "day_start_value": round(self.paeva_algvaartus, 2),
             'pending_order': (dict(self.ootel_korraldus) if self.ootel_korraldus is not None else None),
 
             "elapsed_seconds": round(self.mangitud_sekundid, 6),
@@ -650,9 +664,13 @@ class Kauplemismang:
 
             self._uuenda_kell()
 
+            teade = self.korralduse_teade
+            self.korralduse_teade = None
+
             # Ajatemplid võib ette teada, kuid tulevased hinnad
             # jäävad peidetuks kuni vastava perioodi alguseni.
             return {
+                "order_notice": teade,
                 "date": self.paev,
                 "total": len(self.hinnad),
                 "index": self.indeks,

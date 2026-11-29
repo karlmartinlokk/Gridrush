@@ -2,11 +2,18 @@
 
 ## 1. Milleks andmebaas?
 
-Mäng vajab ajaloolisi hindu paljude erinevate päevade kohta. Iga brauseriseansi alustamisel Eleringilt hindu uuesti küsimine suurendaks välisest teenusest sõltumist ja aeglustaks mängu. Seetõttu hoitakse eelnevalt kogutud hinnad **SQLite'i failis**. Mängija raha, aku ja mängukell selles tabelis **ei** asu: need on kohaliku mänguserveri protsessi mälus.
+Mäng vajab ajaloolisi hindu paljude erinevate päevade kohta. Iga brauseriseansi alustamisel Eleringilt hindu uuesti küsimine suurendaks välisest teenusest sõltumist ja aeglustaks mängu. Seetõttu hoitakse eelnevalt kogutud hinnad **SQLite'i failis**.
 
-Andmebaasiga suhtlemise keskne moodul on `gridrush/db.py`. Hinnakirjete ettevalmistamist ja uuendamist teeb `tools/sync_prices.py`.
+Samas failis on kaht liiki andmed:
 
-## 2. Andmebaasi asukoht ja skeem
+| Andmed | Tabelid | Moodul | Kes kirjutab |
+|---|---|---|---|
+| Ajaloolised elektrihinnad | `electricity_prices` | `gridrush/db.py` | `tools/sync_prices.py` |
+| Mänguajalugu ja statistika | `games`, `transactions`, `daily_stats` | `gridrush/statistics.py` | `gridrush/game.py` mängu ajal |
+
+Mängija **käimasolev** seis (raha, aku, generaatorid, ootel korraldus, mängukell) andmebaasis ei asu: see on kohaliku mänguserveri protsessi mälus `Kauplemismang` objektis. Andmebaasi kirjutatakse sellest seisust ainult statistika jaoks vajalik väljavõte.
+
+## 2. Andmebaasi asukoht ja hinnatabel
 
 Mooduli konstant `DB_PATH` on defineeritud nii:
 
@@ -30,7 +37,7 @@ CREATE TABLE IF NOT EXISTS electricity_prices (
 
 **Üks rida = üks 15-minutiline hinnaperiood.** Esitatakse perioodi algus, mitte lõpp. `timestamp` primaarvõtmena ei luba sama ajahetke teist korda lisada. Kuupäeva ega riigi nime ei ole eraldi veerus: päev tuletatakse ajatemplist Eesti ajavööndis; sinna salvestatakse juba Eesti hinnad.
 
-## 3. Andmebaasi funktsioonide detailne kirjeldus
+## 3. Hinnatabeli funktsioonid – `db.py`
 
 ### `yhenda()`
 
@@ -41,7 +48,7 @@ CREATE TABLE IF NOT EXISTS electricity_prices (
 3. Tagab tabeli `electricity_prices` olemasolu.
 4. Tagastab ühenduse; selle sulgemine jääb kutsuja vastutuseks.
 
-Tabeli loomine käivitatakse ühenduse loomisel. See lihtsustab esmast käivitamist, kuid tootmises võiks skeemi loomise ja päringute tegemise lahutada.
+Tabeli loomine käivitatakse iga ühenduse loomisel, ka siis, kui ühendust kasutab `statistics.py`. See lihtsustab esmast käivitamist, kuid tootmises võiks skeemi loomise ja päringute tegemise lahutada. Statistikatabeleid `yhenda()` ei loo (vt punkt 4).
 
 ### `vanim_hind()`
 
@@ -54,7 +61,7 @@ ORDER BY timestamp ASC
 LIMIT 1;
 ```
 
-Funktsioon sobib näiteks kontrollimiseks, millisest ajast andmeid leidub. Ühendus suletakse `finally` plokis ka vea tekkimisel.
+Funktsiooni kasutab `sync_prices status` vanima kirje kuvamiseks. Ühendus suletakse `finally` plokis ka vea tekkimisel.
 
 ### `salvesta_hinnad(hinnad)`
 
@@ -75,7 +82,7 @@ VALUES (?, ?);
 
 **Sisend:** `date` objekt või ISO-kuupäevatekst.
 
-**Tagastus:** ajatembli järgi kasvavalt järjestatud sõnastike loend. Kui hinnakirjeid pole, tagastatakse tühi loend; selle funktsiooni sees päevapikkust ei kontrollita.
+**Tagastus:** ajatembli järgi kasvavalt järjestatud sõnastike loend. Kui hinnakirjeid pole, tagastatakse tühi loend; selle funktsiooni sees päevapikkust ei kontrollita (seda teevad `sync_prices.taielik_paev` ja `Kauplemismang._loe_taispaev`).
 
 Päeva algus ja lõpp leitakse `paeva_piirid(paev)` abil. Kood kasutab parameetritega SQL-i:
 
@@ -104,11 +111,11 @@ SELECT COUNT(*), MAX(timestamp)
 FROM electricity_prices;
 ```
 
-Tagastab `(kirjete_arv, uusim_timestamp)`; kui tabel on tühi, on uusim ajatempel `None`. Seda kasutavad käsureatööriista seisuteated ja esmakäivituse loogika.
+Tagastab `(kirjete_arv, uusim_timestamp)`; kui tabel on tühi, on uusim ajatempel `None`. Seda kasutavad käsureatööriista seisuteated ja esmakäivituse loogika. Nimest hoolimata ei ole sel funktsioonil seost mängija statistikaga (`statistics.py`).
 
 ### `saadaval_paevad()`
 
-See on üks mängu jaoks olulisimaid funktsioone, sest mitte iga andmebaasis esinev kuupäev ei ole mängukõlblik.
+See on üks mängu jaoks olulisimaid funktsioone, sest mitte iga andmebaasis esinev kuupäev ei ole mängukõlblik. Seda kutsuvad `Kauplemismang.alusta()` (juhusliku alguspäeva valik) ja `Kauplemismang.uus_paev()` (järgmine päev).
 
 1. Loeb *kõik* olemasolevad ajatemplid järjestatult.
 2. Teisendab iga ajatembli Eesti kohalikuks kuupäevaks: `datetime.fromtimestamp(aeg, EESTI_AEG).date()`.
@@ -119,17 +126,90 @@ See on üks mängu jaoks olulisimaid funktsioone, sest mitte iga andmebaasis esi
 
 Kui ühe päeva kirjed on näiteks järjend `[00:00, 00:15, 00:45, ...]` ja 00:30 puudub, siis see päev ei sobi, isegi kui mõni teine timestamp suurendaks kirjete arvu 96-ni. Kontrollitakse täpset järjestust ja väärtusi.
 
-## 4. Päringute ja ühenduste eluiga
+## 4. Mänguajaloo tabelid – `statistics.py`
 
-Iga funktsioon avab uue SQLite'i ühenduse ning sulgeb selle `finally` plokis. Selline lahendus hoiab funktsioonid lihtsana ja väldib sama ühenduse jagamist paralleelsete HTTP-päringute vahel. SQL-ühenduse elutsükkel on lühike:
+Tabelid loob `loo_tabelid()` ühe `executescript` käsuga (`CREATE TABLE IF NOT EXISTS`). Seda kutsutakse `tools/dev_server.py` käivitamisel enne HTTP-serveri avamist. Siin on skeem lühidalt; arvutused, `/api/stats` vastus ja saavutused on kirjeldatud dokumendis [statistika ja saavutused](10-statistika-ja-saavutused.md).
+
+### `games` – üks rida ühe mängu kohta
+
+| Veerg | Tüüp | Tähendus |
+|---|---|---|
+| `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | Mängu ID (`Kauplemismang.game_id`) |
+| `player_id` | `TEXT NOT NULL` | Mängija tunnus, sama väärtus mis küpsises `gridrush_session` |
+| `started_at` | `TEXT DEFAULT CURRENT_TIMESTAMP` | Mängu loomise aeg (UTC) |
+| `initial_balance` | `REAL NOT NULL` | Algsumma (`Kauplemismang.algsumma`, praegu 1000.0 €) |
+| `last_value` | `REAL NOT NULL` | Viimane salvestatud vara väärtus (`asset_value`) |
+| `peak_value` | `REAL NOT NULL` | Suurim seni nähtud vara väärtus |
+| `play_seconds` | `REAL NOT NULL DEFAULT 0` | Päris sekundid, mil mängukell käis (`tegelik_manguaeg`) |
+
+Rida luuakse `loo_mang(player_id, algsumma)` abil iga `Kauplemismang.alusta()` kutsel; `last_value` ja `peak_value` võrduvad alguses algsummaga. `mangija_olemas(player_id)` kontrollib, kas tunnusega on mõni rida olemas – nii saab server pärast restarti või seansi aegumist sama küpsise tunnust edasi kasutada ja varasem statistika jääb mängijaga seotuks (vt [server](04-server-ja-manguseansid.md)).
+
+### `transactions` – üks rida ühe täidetud osatehingu kohta
+
+| Veerg | Tüüp | Tähendus |
+|---|---|---|
+| `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | Tehingu ID |
+| `game_id` | `INTEGER NOT NULL REFERENCES games(id)` | Mäng |
+| `day_number` | `INTEGER NOT NULL` | Mängupäeva järjekorranumber (1, 2, ...) |
+| `market_timestamp` | `INTEGER NOT NULL` | Hinnaperioodi algus (sama mis `electricity_prices.timestamp`) |
+| `action` | `TEXT NOT NULL CHECK (action IN ('buy', 'sell'))` | Ost või müük |
+| `quantity` | `REAL NOT NULL` | Selles perioodis täidetud kogus (MWh) |
+| `price` | `REAL NOT NULL` | Perioodi börsihind (€/MWh) |
+| `cash_change` | `REAL NOT NULL` | Raha muutus; müügil sisaldab efektiivsuskadu (`EFEKTIIVSUS`) |
+| `balance_after`, `energy_after`, `capacity` | `REAL NOT NULL` | Raha, akus olev energia ja aktiivse aku mahutavus pärast tehingut |
+| `created_at` | `TEXT DEFAULT CURRENT_TIMESTAMP` | Päris salvestusaeg (UTC) |
+
+Rida lisatakse `Kauplemismang._teosta_osatehing()` kaudu. Kuna suur korraldus täitub aku võimsuse piires mitme 15-minutilise perioodi jooksul (`ootel_korraldus`), tekib ühest kasutaja korraldusest mitu rida – üks iga perioodi osatehingu kohta (vt [kauplemisloogika](05-kauplemisloogika.md)). Generaatorite automaatne müük (`_arvesta_generaatorite_myyk`) ja seadmete ostud siia tabelisse **ei** satu.
+
+### `daily_stats` – üks rida ühe lõppenud mängupäeva kohta
+
+| Veerg | Tüüp | Tähendus |
+|---|---|---|
+| `game_id` | `INTEGER NOT NULL REFERENCES games(id)` | Mäng |
+| `day_number` | `INTEGER NOT NULL` | Mängupäeva number |
+| `market_date` | `TEXT NOT NULL` | Päris kalendripäev, mille Eleringi hinnad mängus olid (ISO `YYYY-MM-DD`) |
+| `start_value` | `REAL NOT NULL` | Päeva algväärtus (`paeva_algvaartus`) |
+| `end_value` | `REAL NOT NULL` | Vara väärtus päeva lõpus |
+| `profit` | `REAL NOT NULL` | `round(end_value - start_value, 2)` |
+
+Primaarvõti on `(game_id, day_number)`. Rida lisatakse `INSERT OR IGNORE` abil siis, kui seisus on `day_finished` tõene, seega salvestatakse iga päev ainult üks kord. `start_value` on esimesel päeval algsumma ja järgmistel päevadel eelmise päeva lõppväärtus; seadme ostmisel vähendab `_arvesta_seadme_ost()` seda ostuhinna mittetagastatava osa võrra (vt [akud ja generaatorid](09-akud-ja-generaatorid.md)). `market_date` salvestatakse, kuid `loe_statistika()` seda praegu päevaajaloos ei tagasta.
+
+### Indeksid ja võõrvõtmed
+
+```sql
+CREATE INDEX IF NOT EXISTS idx_games_player ON games(player_id);
+CREATE INDEX IF NOT EXISTS idx_transactions_game ON transactions(game_id);
+```
+
+Indeksid kiirendavad mängija ja mängu järgi filtreerimist, mida teeb `loe_statistika()`. `REFERENCES games(id)` on skeemis kirjas, kuid SQLite jõustab võõrvõtmeid ainult `PRAGMA foreign_keys = ON` korral, mida kood ei sea; seosed tagab praktikas see, et `game_id` tuleb alati `loo_mang()` tagastusest.
+
+### Millal kirjutatakse?
+
+Peale mängurea loomise (`loo_mang`) käivad kõik kirjutamised `salvesta_seis(game_id, seis, manguaeg, tipp, paeva_algvaartus, tehing=None)` kaudu, mida `game.py` kutsub `_salvesta_ajalugu()` meetodiga:
+
+| Sündmus | Kutsuja | `transactions` |
+|---|---|---|
+| Mängukella uuendus (ainult kui kell käib) | `_uuenda_kell` | – |
+| Ühe perioodi osatehing | `_teosta_osatehing` | uus rida |
+| Generaatori ost | `osta_generaator` | – |
+| Päeva vahetus (pärast uue päeva hindade lugemist, enne päeva vahetamist) | `uus_paev` | – |
+| Uue mängu alustamine (eelmise mängu viimane seis) | `alusta` | – |
+
+Iga kutse uuendab `games` real väljad `last_value`, `peak_value` ja `play_seconds`; kui seisus on `day_finished` tõene, proovitakse lisada ka `daily_stats` rida. `peak_value` arvutatakse `MAX(peak_value, ?)` abil; `_uuenda_kell` annab `tipp` väärtusena suurima vara väärtuse ka nende perioodide kohta, millest kell vahepeal üle liikus. Kui tehingu või generaatori ostu salvestamisel tekib `sqlite3.Error`, võetakse mälus tehtud muudatus tagasi ja server vastab HTTP 503-ga.
+
+## 5. Päringute ja ühenduste eluiga
+
+Iga `db.py` päringufunktsioon avab `yhenda()` kaudu uue SQLite'i ühenduse ning sulgeb selle `finally` plokis. Selline lahendus hoiab funktsioonid lihtsana ja väldib sama ühenduse jagamist paralleelsete HTTP-päringute vahel. SQL-ühenduse elutsükkel on lühike:
 
 ```text
 Funktsioon kutsutakse → yhenda() → SQL → tulemus → close()
 ```
 
-Kirjete lisamisel kasutatakse `commit()`; tavaliste SELECT-päringute puhul seda tarvis ei ole. Andmebaasifail püsib kettal ja säilib Python-protsessi sulgemisel.
+`statistics.py` kasutab sama mustrit kontekstihalduri `uhendus()` kaudu: see kutsub `yhenda()`, seab `row_factory = sqlite3.Row` (read on veerunimega loetavad), käivitab ploki `with db:` sees – edu korral `commit`, erindi korral `rollback` – ja sulgeb lõpuks ühenduse. `loe_statistika()` alustab lisaks `BEGIN` käsuga, et kõik neli SELECT-päringut loeksid sama andmebaasiseisu.
 
-## 5. Näited tööriista kasutamisest
+Hinnakirjete lisamisel kasutatakse `commit()`; tavaliste SELECT-päringute puhul seda tarvis ei ole. Andmebaasifail püsib kettal ja säilib Python-protsessi sulgemisel.
+
+## 6. Näited tööriista kasutamisest
 
 ```powershell
 # Üks ajalooline päev
@@ -142,20 +222,22 @@ python -m tools.sync_prices backfill
 python -m tools.sync_prices status
 ```
 
-Nendes käskudes tähendab `backfill` ajalooliste andmete täitmist ja `status` tabeli üldiseisu kuvamist. Avalikus hoidlas SQLite'i andmebaasifaili ei eeldata, mistõttu tuleb selle sisu kohapeal luua.
+Nendes käskudes tähendab `backfill` ajalooliste andmete täitmist ja `status` hinnatabeli üldiseisu kuvamist. Andmebaasifail on `.gitignore` failis (`data/*.sqlite3`), seega hoidlas seda pole ja selle sisu tuleb kohapeal luua. Statistikatabelid tekivad automaatselt esimesel `python -m tools.dev_server` käivitamisel.
 
-## 6. Andmetervikluse reeglid
+## 7. Andmetervikluse reeglid
 
-- Ajatemplid on unikaalsed: primaarvõti.
+- Hinnatabeli ajatemplid on unikaalsed: primaarvõti.
 - Hinnaväärtus ei tohi olla SQL `NULL`: `NOT NULL`.
 - Terve mängupäev peab sisaldama täpselt 96 ootuspärase ajatempliga kirjet.
-- Kui päev pole täielik, ei saa `game.py` seda mängupäevana avada (`ManguViga`).
+- Kui päev pole täielik, ei saa `game.py` seda mängupäevana avada (`_loe_taispaev` → `ManguViga`).
 - Kellakeeramise eripäevad filtreeritakse välja, sest selles mängumudelis eeldatakse 96 perioodi.
+- `transactions.action` on piiratud `CHECK` tingimusega väärtustele `buy` ja `sell`.
+- `daily_stats` primaarvõti `(game_id, day_number)` koos `INSERT OR IGNORE`-ga välistab sama päeva topeltsalvestuse.
 
-## 7. Piirangud ja võimalikud parandused
+## 8. Piirangud ja võimalikud parandused
 
-Praegune SQLite'i skeem on sihilikult väike. Näiteks puuduvad `source`, `region`, `last_updated`, hinna algse täpsuse ja salvestamishetke metaandmed. `saadaval_paevad()` loeb kõik ajatemplid Pythonisse; väikese õppemängu jaoks on see lihtne, kuid väga suure hinnabaasi korral võiks seda tulevikus optimeerida.
+Hinnatabeli skeem on sihilikult väike. Näiteks puuduvad `source`, `region`, `last_updated`, hinna algse täpsuse ja salvestamishetke metaandmed. `saadaval_paevad()` loeb kõik ajatemplid Pythonisse; väikese õppemängu jaoks on see lihtne, kuid väga suure hinnabaasi korral võiks seda tulevikus optimeerida.
 
-**Tähtis eristus:** SQLite'i andmebaas on püsiv; `gridrush/game.py` mänguseanss praegu ei ole. Mängija raha ja akut ei saa serveri restardi järel üksnes hinnatabeli põhjal taastada.
+Statistikatabelid ei hoia kogu mänguseisu: neis puuduvad näiteks omatud akud, generaatorid ja käimasoleva perioodi indeks. Seetõttu ei saa pooleli mängu serveri restardi järel andmebaasist taastada – mälus olev `Kauplemismang` kaob ning taastub ainult mängija tunnus ja tema ajalooline statistika.
 
-Seotud: [Eleringi andmed](02-eleringi-api-ja-andmed.md), [kauplemisloogika](05-kauplemisloogika.md).
+Seotud: [Eleringi andmed](02-eleringi-api-ja-andmed.md), [server](04-server-ja-manguseansid.md), [kauplemisloogika](05-kauplemisloogika.md), [mängukell](06-serveripohine-mangukell.md), [akud ja generaatorid](09-akud-ja-generaatorid.md), [statistika ja saavutused](10-statistika-ja-saavutused.md).
