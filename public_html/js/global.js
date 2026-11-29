@@ -38,12 +38,14 @@ function vormindaEuro(summa) {
 }
 
 
-// Määrab aku tüübi võimsuse ja mahutavuse suhte järgi.
+// Määrab aku tüübi selle järgi, mitu tundi täislaadimine võtab.
+// 'power' akud laevad umbes 1,25 tunniga, 'storage' akud 3,75 tunniga või kauem.
+// Tasakaalustatud akud jäävad vahele ja laevad kallimates klassides kiiremini.
 function leiaAkuTuup(mahutavus, voimsus) {
-    const suhe = voimsus / mahutavus;
+    const tunnid = mahutavus / voimsus;
 
-    if (suhe >= 1.5) return 'power';
-    if (suhe <= 0.6) return 'storage';
+    if (tunnid <= 1.4) return 'power';
+    if (tunnid >= 3.5) return 'storage';
     return 'balanced';
 }
 
@@ -60,7 +62,7 @@ function kuvaParemPaneel(s) {
         s ? `${Math.round(s.energy / s.capacity * 100)}%` : '0%';
 
     leiaElement('.battery-capacity').textContent =
-        s ? `${s.energy} / ${s.capacity} MWh` : '0 / 10 MWh';
+        s ? `${s.energy} / ${s.capacity} MWh` : '0 / 12 MWh';
 
     const akuNimi = s ? s.battery_models[s.active_battery].nimi : 'Starter';
 
@@ -73,7 +75,7 @@ function kuvaParemPaneel(s) {
 
     akuIkoon.classList.remove('balanced', 'storage', 'power');
     akuIkoon.classList.add(tuup);
-    akuIkoon.classList.toggle('top-tier', Boolean(s) && s.capacity >= 100);
+    akuIkoon.classList.toggle('top-tier', Boolean(s) && s.capacity >= 150);
 
     // Täis aku täidise laius SVG-s on 184 ühikut.
     leiaElement('#battery-fill').setAttribute(

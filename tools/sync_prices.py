@@ -72,7 +72,7 @@ def uuenda():
 
         try:
             laadi_paev(paev)
-            time.sleep(5)
+            time.sleep(1)
 
         except (ValueError, OSError, KeyError) as viga:
             print(f"{paev}: viga - {viga}")
@@ -106,7 +106,7 @@ def backfill():
 
         finally:
             # Ootame ka siis, kui laadimisel tekkis viga
-            time.sleep(5)
+            time.sleep(1)
 
     if vigased_paevad:
         print(f"Andmete laadimise katse lõpetatud. Vigaseid päevi: {len(vigased_paevad)}")
@@ -129,7 +129,7 @@ def alusta():
                 break
 
         laadi_paev(suvaline)
-        time.sleep(5)
+        time.sleep(1)
 
     uuenda()
 
