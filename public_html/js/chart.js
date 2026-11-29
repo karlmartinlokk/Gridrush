@@ -54,7 +54,6 @@ let kiirus = 1;
 const kiiruseNupud = document.querySelectorAll(".speed-buttons button");
 
 // Leiame HTML-ist vajalikud elemendid.
-const kuupaev = document.getElementById("date");
 const teadeAeg = document.getElementById("graph-message-time");
 const teade = document.getElementById("graph-message-price");
 const teadeUhikud = document.getElementById("graph-message-unit");
@@ -379,12 +378,9 @@ async function alustaUutPaeva() {
 
         // Salvestame serveri kinnitatud uue päeva.
         synkroniseeriKell(seis);
-        kuupaev.value = seis.date;
 
         // Laeme uue päeva graafiku ilma mängu lähtestamata.
-        const korras = await laadiGraafik({
-            sailitaMang: true
-        });
+        const korras = await laadiGraafik(seis.date);
 
         if (!korras) {
             throw new Error('Uue päeva hindu ei saanud laadida.');
@@ -440,12 +436,6 @@ function uuendaNupud() {
     playPauseNupp.setAttribute(
         'aria-label', kaib ? 'Peata' : 'Käivita'
     );
-
-    // Kuupäeva vahetamine pole käiva mängu ajal lubatud.
-    document.getElementById('load').disabled =
-        lukus || kaib || sammKaib;
-
-    kuupaev.disabled = lukus || kaib || sammKaib;
 }
 
 
@@ -798,11 +788,8 @@ async function alustaGraafik({ automaatne = false } = {}) {
             }
 
         } else if (!window.kauplemine.aktiivne) {
-            // Kui kasutaja laadis käsitsi kindla kuupäeva,
-            // alustame sellel päeval uut mängu.
-            seis = await window.kauplemine.alusta(
-                chart ? kuupaev.value : undefined
-            );
+            // Uue mängu päeva valib server.
+            seis = await window.kauplemine.alusta();
 
         } else {
             // Play-nupp jätkab olemasolevat mängu pausilt.
@@ -818,11 +805,7 @@ async function alustaGraafik({ automaatne = false } = {}) {
         // Vajadusel laadime õige päeva hinnad.
         // Mängija raha ja akut see ei lähtesta.
         if (!chart || graafikuPaev !== seis.date) {
-            kuupaev.value = seis.date;
-
-            const korras = await laadiGraafik({
-                sailitaMang: true
-            });
+            const korras = await laadiGraafik(seis.date);
 
             if (!korras) {
                 throw new Error('Graafikut ei saanud laadida.');
@@ -953,34 +936,10 @@ function lulitaGraafik() {
 }
 
 
-// Laeme valitud päeva hinnad SQLite'ist API kaudu.
-async function laadiGraafik({ sailitaMang = false } = {}) {
+// Laeme serveri mängupäeva (paev) hinnad graafikule. Mängu see ei lähtesta.
+async function laadiGraafik(paev) {
     // Väldime mitut samaaegset graafiku laadimist.
     if (laadimine) return false;
-
-    // Käsitsi laadimisel lähtestame mängu,
-    // automaatsel või kinnitatud päevavahetusel mitte.
-    if (!sailitaMang) {
-        if (
-            kaivitamine ||
-            sammKaib ||
-            window.kauplemine?.toimetab
-        ) return false;
-
-        // Käsitsi päeva vahetamine lõpetab vana päeva oleku.
-        paevLabi = false;
-        peidaPaevaLopuTeavitus();
-
-        peataTaimer();
-
-        // Käsitsi valitud päeva käivitamisel loob Python uue mängu.
-        window.kauplemine?.nulli();
-        serveriSeis = null;
-        kellaKinnitus = null;
-
-        // Käsitsi uue päeva valimisel eemaldame vana mängu loenduri.
-        paevadeLoendur.textContent = 'Päev -';
-    }
 
     laadimine = true;
 
@@ -1025,13 +984,6 @@ async function laadiGraafik({ sailitaMang = false } = {}) {
     }
 
     try {
-        if (!sailitaMang) {
-            // Käsitsi kuupäeva laadimine alustab valitud päeval
-            // uue mängu, mis jääb kuni Play vajutamiseni pausile.
-            const seis = await window.kauplemine.alusta(kuupaev.value);
-            synkroniseeriKell(seis);
-        }
-
         // Anti-cheat: küsime ainult serveris juba avanenud hindu.
         const andmed = await kysiNahtavadHinnad();
 
@@ -1040,8 +992,8 @@ async function laadiGraafik({ sailitaMang = false } = {}) {
             return false;
         }
 
-        if (andmed.date !== kuupaev.value) {
-            throw new Error('Serveri mängupäev ei vasta valitud kuupäevale.');
+        if (andmed.date !== paev) {
+            throw new Error('Serveri mängupäev ei vasta oodatud kuupäevale.');
         }
 
         hinnad = andmed.prices;
@@ -1277,11 +1229,6 @@ async function laadiGraafik({ sailitaMang = false } = {}) {
 }
 
 
-// Seome kuupäeva laadimise nupu funktsiooniga.
-document.getElementById("load").addEventListener(
-    "click", () => laadiGraafik()
-);
-
 // Seome kiiruse muutmise nupud.
 kiiruseNupud.forEach(nupp => {
     nupp.addEventListener("click", muudaKiirust);
@@ -1290,11 +1237,6 @@ kiiruseNupud.forEach(nupp => {
 // Seome Play/Pause-nupu.
 playPauseNupp.addEventListener(
     "click", lulitaGraafik
-);
-
-// Kuupäeva käsitsi muutmisel laadime valitud päeva.
-kuupaev.addEventListener(
-    "change", () => laadiGraafik()
 );
 
 

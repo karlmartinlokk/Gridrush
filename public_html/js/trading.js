@@ -294,10 +294,10 @@ window.kauplemine = {
     // Taastab Pythonis olemasoleva mänguseisu.
     taasta: taastaKauplemine,
 
-    // Kui kuupäeva pole, valib Python ise juhusliku päeva.
-    alusta: (paev, ainultPuudumisel = false) => kauplemiseAPI(
+    // Uue mängu päeva valib Python ise juhuslikult.
+    alusta: (ainultPuudumisel = false) => kauplemiseAPI(
         '/api/demo/start',
-        { date: paev || null, only_if_missing: ainultPuudumisel }
+        { only_if_missing: ainultPuudumisel }
     ),
 
     // Viimane teadaolev mänguseis
@@ -382,19 +382,7 @@ kuvaHind: (hind, indeks) => {
     uusPaev: () => kauplemiseAPI('/api/demo/next-day'),
 
     // Kuvab mängijale teate.
-    teata,
-
-    // Tühjendab kohaliku mänguvaate.
-    nulli() {
-        if (paringKaib) return;
-
-        manguseis = null;
-        kogus = 1;
-        hetkeAnimatsioon = null;
-
-        kuvaKauplemine();
-        teata('Mängu alustamiseks vajuta Play.');
-    }
+    teata
 };
 
 

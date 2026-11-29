@@ -1,19 +1,21 @@
 # Gridrush – tehniline dokumentatsioon
 
-See kaust selgitab Gridrushi andmete laadimise, salvestamise, kauplemise, mängukella, HTTP-liidese, hinnagraafiku ja serveripoolsete hindade peitmise teostust. Dokumendid on mõeldud nii meeskonnale kui ka projekti kaitsmisel kasutamiseks.
+See kaust selgitab Gridrushi andmete laadimise, salvestamise, kauplemise, mängukella, HTTP-liidese, hinnagraafiku, serveripoolse hindade peitmise, akude ja generaatorite ning statistika ja saavutuste teostust. Dokumendid on mõeldud nii meeskonnale kui ka projekti kaitsmisel kasutamiseks.
 
 ## Sisukord
 
-1. [Süsteemi üldine ülesehitus](01-susteemi-ulevaade.md) – moodulid, vastutuse jaotus ning terviklik andmevoog
+1. [Süsteemi üldine ülesehitus](01-susteemi-ulevaade.md) – moodulid, lehed, vastutuse jaotus ning terviklik andmevoog
 2. [Eleringi API ja andmete töötlemine](02-eleringi-api-ja-andmed.md) – hindade pärimine, ajavöönd, valideerimine, uuendamine
-3. [SQLite'i andmebaas](03-sqlite-andmebaas.md) – andmeskeem, SQL, salvestamine ja päeva valimine
-4. [HTTP-server ja mänguseansid](04-server-ja-manguseansid.md) – päringud, küpsised, JSON, lõimede ohutus
-5. [Kauplemisloogika](05-kauplemisloogika.md) – mänguseis, ost-müük, raha, energiakogus, valideerimine
+3. [SQLite'i andmebaas](03-sqlite-andmebaas.md) – hinnatabeli ja mänguajaloo tabelite skeem, SQL, salvestamine ja päeva valimine
+4. [HTTP-server ja mänguseansid](04-server-ja-manguseansid.md) – API teekonnad, küpsised, JSON, lõimede ohutus
+5. [Kauplemisloogika](05-kauplemisloogika.md) – mänguseis, ost-müük ootel korraldusena, raha, energiakogus, vara väärtus, valideerimine
 6. [Serveripõhine mängukell](06-serveripohine-mangukell.md) – ajamudel, kiirused, paus, päevavahetus
-7. [Hinnagraafik ja veebiliides](07-hinnagraafik-ja-frontend.md) – chart.js, javascripti olek ja sündmused
+7. [Hinnagraafik ja veebiliides](07-hinnagraafik-ja-frontend.md) – `chart.js`, `trading.js`, JavaScripti olek ja sündmused
 8. [Anti-cheat ja piirangud](08-anti-cheat.md) – hinnateabe väljastamine, usalduspiirid ja nõrkused
+9. [Akud ja generaatorid](09-akud-ja-generaatorid.md) – akupood ja akuvahetus, päikesepargid ja tuulikud, automaatne müük, „Taristu“ kast, seadmete väärtus
+10. [Statistika ja saavutused](10-statistika-ja-saavutused.md) – mänguajaloo tabelid, `/api/stats`, statistika leht, saavutused ja hüpikteated
 
-## Kuidas kohapeal käivitada?
+## Lokaalne jooksutamine
 
 Käivita käsud projekti **juurkaustas**:
 
@@ -23,13 +25,16 @@ python -m tools.sync_prices backfill
 python -m tools.dev_server
 ```
 
-Ava brauseris `http://127.0.0.1:8000/index.html`. Hindade laadimiseks peab olema internetiühendus; mängu töötamiseks peab SQLite'i andmebaasis olema sobiv täielik päev. Pythonis kasutatakse ajavööndi `Europe/Tallinn` andmeid; Windowsi jaoks on `requirements.txt` failis `tzdata`.
+Ava brauseris `http://127.0.0.1:8000/index.html`. Hindade laadimiseks peab olema internetiühendus; mängu töötamiseks peab SQLite'i andmebaasis olema vähemalt üks täielik 96-perioodiline päev. `backfill` laeb kõik puuduvad päevad alates 2. oktoobrist 2025 ja võtab aega; kiireks testimiseks piisab käsust `python -m tools.sync_prices` (laeb viimased kolm lõppenud päeva, tühja andmebaasi korral lisaks ühe juhusliku ajaloolise päeva) või `python -m tools.sync_prices day AAAA-KK-PP`. Pythonis kasutatakse ajavööndi `Europe/Tallinn` andmeid; Windowsi jaoks on `requirements.txt` failis `tzdata`.
 
-## Kõige tähtsamad põhimõtted
+Server loob käivitumisel (`loo_tabelid()`) samasse faili `data/gridrush.sqlite3` mänguajaloo tabelid. Seansid on serveri mälus, seega katkestab serveri taaskäivitamine käimasolevad mängud; salvestatud statistika jääb alles.
 
-- **Andmebaas** säilitab ajaloolisi Eleringi elektrihindu; **mänguseanss** hoiab raha, akut ja kella mälus.
-- **Server otsustab** tehingu hinna, aja, lubatavuse ja juba avaldatud elektrihinnad.
+## Põhimõtted
+
+- **Andmebaas** säilitab ajaloolisi Eleringi elektrihindu ning mängijate mänguajalugu (mängud, tehingud, päevade tulemused); **mänguseanss** hoiab raha, akusid, generaatoreid, ootel korraldust ja kella mälus.
+- **Server otsustab** tehingu hinna, aja, lubatavuse, mängupäeva ja juba avaldatud elektrihinnad. Kasutaja kuupäeva valida ei saa: esimene päev valitakse juhuslikult, järgmised kronoloogiliselt.
 - **Brauser kuvab** seisu ja saadab kasutaja tegevused serverisse; tulevase hinna väärtus on graafiku jaoks `null`.
 - **Üks kalendripäev** tähendab tavaliselt 96 × 15-minutilist elektrihinnavahemikku. Suve- ja talveajale ülemineku eripäevi aktiivse mängu andmestikust välditakse.
 - **Üks mängupäev** kestab 1× kiirusel umbes 180 sekundit päris elus.
-
+- **Tehing** on ootel korraldus, mida täidetakse ühes perioodis kuni aku võimsuse lubatud koguseni (`võimsus × 0,25 h`); suurem kogus täitub mitme perioodi jooksul.
+- **Vara väärtus** = raha + akus oleva energia realiseeritav väärtus + 80% seadmete ostuhinnast; kasumiprotsent arvutatakse päeva algväärtuse suhtes.

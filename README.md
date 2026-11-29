@@ -4,11 +4,11 @@ Mathias Mander, Jaak Prommik, Karl-Martin Lokk
 
 ### Eesmärk
 
-Gridrush on veebipõhine strateegia- ja kauplemismäng, kus mängija eesmärk on teenida võimalikult palju raha, kasutades ära elektri börsihinna kõikumisi. Mängus kasutatakse päris Eesti elektribörsi 15-minutilisi hindu.
+Gridrush on veebipõhine strateegia- ja kauplemismäng, kus mängija eesmärk on teenida võimalikult palju raha, kasutades ära elektri börsihinna kõikumisi. Mängus kasutatakse päris Eesti elektribörsi 15-minutilisi hindu: iga mängupäev on ühe ajaloolise kalendripäeva 96 hinnaperioodi. Päeva valib server (uue mängu esimese juhuslikult, järgmised kronoloogiliselt), mängija ise kuupäeva ei vali.
 
-Mängija ostab elektrit madala hinnaga, salvestab selle akusse ja müüb hiljem (loodetavasti) kõrgema hinnaga. Igal akul on oma mahutavus ja võimsus. Võimsus määrab, kui palju saab ühe 15-minutilise perioodi jooksul osta või müüa, suuremad tehingud täituvad mitme perioodi jooksul. Teenitud kasumi eest saab osta suuremaid ja võimsamaid akusid ning ka päikesepaneele ja tuulikuid, mis toodavad ise elektrit. Nende generaatorite tootlus sõltub kellaajast, aastaajast ja ilmast ning toodang müüakse automaatselt turuhinnaga.
+Mängija alustab 1000 euro ja väikese Starter-akuga. Ta ostab elektrit madala hinnaga, salvestab selle akusse ja müüb hiljem (loodetavasti) kõrgema hinnaga. Igal akul on oma mahutavus ja võimsus. Võimsus määrab, kui palju saab ühe 15-minutilise perioodi jooksul osta või müüa, suuremad tehingud täituvad mitme perioodi jooksul. Teenitud kasumi eest saab osta suuremaid ja võimsamaid akusid ning ka päikesepaneele ja tuulikuid, mis toodavad ise elektrit. Päikeseparkide tootlus sõltub kellaajast, aastaajast ja simuleeritud pilvisusest, tuulikute oma simuleeritud tuulest; toodang müüakse automaatselt turuhinnaga (negatiivse hinnaga perioodil generaatorid ei tooda).
 
-Mängu ülesehitus on inspireeritud börsikauplemisplatvormidest, kus mängija jälgib reaalajas hinnagraafikut ja teeb selle põhjal ostu- ja müügiotsuseid. Mängu edenemist saab jälgida statistika ja saavutuste kaudu ning mängu lähtestada info alt.
+Mängu ülesehitus on inspireeritud börsikauplemisplatvormidest, kus mängija jälgib reaalajas hinnagraafikut ja teeb selle põhjal ostu- ja müügiotsuseid. Mängu edenemist saab jälgida statistika ja saavutuste kaudu ning mängu saab lähtestada info lehel.
 
 ### Tööjaotus
 
@@ -33,7 +33,7 @@ Enne käskluste läbiviimist on soovitatud luua virtuaalkeskkond (virtual enviro
 ```
    pip install -r requirements.txt
 ```
-2. Et arenduses mängu testida tuleb esmalt andmed andmebaasi laadida järgneva käsuga (pane tähele, et sellega võib võtta päris kaua, aga testimiseks piisab ka, kui lased ainult paar esimest päeva andmebaasi panna):
+2. Et arenduses mängu testida, tuleb esmalt andmed andmebaasi laadida järgneva käsuga (pane tähele, et sellega võib võtta päris kaua, aga testimiseks piisab ka, kui lased ainult paar esimest päeva andmebaasi panna; kiirema valiku `python -m tools.sync_prices` kirjeldus on [dokumentatsioonis](docs/README.md)):
 ```
    python -m tools.sync_prices backfill
 ```
@@ -42,3 +42,7 @@ Enne käskluste läbiviimist on soovitatud luua virtuaalkeskkond (virtual enviro
    python -m tools.dev_server
 ```
 4. Ava veebibrauseris `http://127.0.0.1:8000/index.html`
+
+### Dokumentatsioon
+
+Tehniline dokumentatsioon (arhitektuur, API, mänguloogika, akud ja generaatorid, statistika) asub kaustas [`docs/`](docs/README.md).

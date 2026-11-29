@@ -148,9 +148,7 @@ class Handler(SimpleHTTPRequestHandler):
 
         # Alustame mängu kõigepealt.
         # Kui see ebaõnnestub, uut seanssi ei salvestata.
-        tulemus = mang.alusta(
-            andmed.get("date")
-        )
+        tulemus = mang.alusta()
 
         # Alles edukas mängu alustamine loob uue seansi.
         if uus_mang:

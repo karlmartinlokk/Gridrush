@@ -4,6 +4,8 @@
 
 Andmete hankimise toru peab muutma Eleringi toorvastuse mängule sobivaks ühtlaseks jadaks. Selleks kasutatakse kolme koodiosa: `gridrush/fetch_day.py` teeb HTTP-päringu, `gridrush/day_filter.py` filtreerib ja valideerib aja ning `tools/sync_prices.py` salvestab sobivad päevad andmebaasi. Päeva enda hinnad ei ole juhuslikult genereeritud: need pärinevad Eleringi Eesti hinnakirjetest.
 
+Mänguserver ise Eleringi poole ei pöördu. `gridrush/game.py` loeb hinnad ainult SQLite'i tabelist `electricity_prices` (vt [andmebaas](03-sqlite-andmebaas.md)), seega peab hinnabaas olema enne mängimist `sync_prices` tööriistaga täidetud.
+
 ## 2. Päeva piirid – `day_filter.py`
 
 Konstant `EESTI_AEG = ZoneInfo("Europe/Tallinn")` tagab, et päeva mõistetakse **Eesti kalendripäevana**, mitte UTC kuupäevana. Eesti päev algab kohaliku aja järgi kell 00:00 ja lõpeb järgmise kohaliku päeva kell 00:00.
@@ -48,7 +50,7 @@ Tagastatava elemendi kuju:
 
 *Arvväärtus on näitlik; kood ei defineeri konkreetset hinda.*
 
-**Tähelepanek:** kui `kontrolli_taispaeva=False`, lubab see funktsioon tagastada ka osalise päeva. Mäng ise nõuab `game.py` kaudu täielikku 96-punktilist päeva.
+**Tähelepanek:** kui `kontrolli_taispaeva=False`, lubab see funktsioon tagastada ka osalise päeva. Mäng ise nõuab `game.py` kaudu täielikku 96-punktilist päeva (vt punkt 6).
 
 ## 4. Päring Eleringisse – `fetch_day.py`
 
@@ -93,6 +95,14 @@ See on **struktuurinäide**, mitte Eleringi reaalne täielik vastus. Koodi jaoks
 - Puuduv või vigane `timestamp`/`price` → `KeyError` või teisendamisviga.
 - Puudulik 15-minutiline aegrida → `ValueError` täielikkuse kontrollist.
 
+### Käsitsi testimine
+
+```powershell
+python -m gridrush.fetch_day 2025-10-02
+```
+
+Moodulit otse käivitades küsitakse ühe päeva hinnad ning prinditakse kirjete arv ja esimesed viis kirjet. Andmebaasi midagi **ei salvestata**. Kuupäeva puudumisel kasutatakse `date.today() - timedelta(days=1)` ehk arvuti kohaliku kuupäeva järgi eilset päeva.
+
 ## 5. Ajalooliste päevade laadimine – `tools/sync_prices.py`
 
 See käsureatööriist ei ole sama mis mängu HTTP-server. Selle ülesanne on andmebaasi ette valmistada ja hiljem täiendada.
@@ -107,17 +117,21 @@ See käsureatööriist ei ole sama mis mängu HTTP-server. Selle ülesanne on an
 | `uuenda()` | Kontrollib päevi, mis jäävad tänasest 3, 2 ja 1 päeva taha |
 | `backfill()` | Liigub läbi kogu ajavahemiku alates `ALGUS` väärtusest kuni eilseni ja laeb puuduvad sobivad päevad |
 | `alusta()` | Tühja andmebaasi korral valib ühe juhusliku sobiva päeva; seejärel teeb tavauuenduse |
-| `naita_seisu()` | Kuvab hinnakirjete arvu, vanima kirje ja viimase kirje andmed |
+| `naita_seisu()` | Kuvab hinnakirjete arvu, uusima ja vanima kirje aja ning vanima kirje hinna |
 
-**Alguskuupäev:** `ALGUS = date(2025, 10, 2)`.
+**Alguskuupäev:** `ALGUS = date(2025, 10, 2)` – esimene päev, millest alates kasutatakse 15-minutilisi hinnaperioode.
 
 ### Mida teeb `laadi_paev`?
 
-Kõigepealt välistab funktsioon kellakeeramise eripäeva. Seejärel loeb `loe_paev` kaudu andmebaasist olemasolevad hinnad. Kui `taielik_paev` kinnitab, et kõik 96 ajatemplit on olemas, **uut Eleringi päringut ei tehta**. Puuduliku päeva korral tuuakse terve päeva andmestik, salvestatakse `INSERT OR IGNORE` loogikaga ja loetakse andmebaasist uuesti.
+Kõigepealt välistab funktsioon kellakeeramise eripäeva: sel juhul prinditakse teade ja tagastatakse tühi loend. Seejärel loeb `loe_paev` kaudu andmebaasist olemasolevad hinnad. Kui `taielik_paev` kinnitab, et kõik 96 ajatemplit on olemas, **uut Eleringi päringut ei tehta**. Puuduliku päeva korral tuuakse `fetch_day` abil terve päeva andmestik, salvestatakse `salvesta_hinnad` (`INSERT OR IGNORE`) kaudu ja loetakse andmebaasist uuesti.
+
+### `uuenda` tööjärjekord
+
+Päevad arvutatakse `datetime.now(EESTI_AEG).date()` suhtes. Kellakeeramise ja juba täielikud päevad jäetakse vahele. Iga laaditud päeva järel on **1-sekundiline paus**. Esimese vea (`ValueError`, `OSError`, `KeyError`) korral prinditakse teade ja tsükkel katkestatakse (`break`), ülejäänud päevi sel käivitusel ei proovita.
 
 ### `backfill` tööjärjekord
 
-See iteratsioon kontrollib kõiki päevi alates 02.10.2025 kuni eilse kuupäevani, jättes mittekõlblikud päevad vahele. Iga puuduv päev püütakse Eleringilt laadida ja ebaõnnestumised kogutakse `vigased_paevad` loendisse. Päringute vahel on **5-sekundiline paus**, mis piirab välise API koormust. Päeva olemasolu kontrollitakse enne võrku minemist.
+See iteratsioon kontrollib kõiki päevi alates 02.10.2025 kuni eilse kuupäevani, jättes mittekõlblikud päevad vahele. Päeva olemasolu kontrollitakse enne võrku minemist; juba täielikud päevad jäetakse vahele ilma pausita. Iga puuduv päev püütakse Eleringilt laadida ja nii kontrollimisel kui laadimisel tekkinud vead kogutakse `vigased_paevad` loendisse – erinevalt `uuenda`-st jätkatakse järgmise päevaga. Iga laadimiskatse järel on `finally` plokis **1-sekundiline paus** (ka vea korral), mis piirab välise API koormust. Lõpus prinditakse vigaste päevade arv.
 
 ### Käsurea käsud
 
@@ -129,13 +143,26 @@ python -m tools.sync_prices day 2025-10-02
 python -m tools.sync_prices status
 ```
 
-Tähendused: `start` – esmane käivitus / uuendus; `update` – viimaste lõppenud päevade kontroll; `backfill` – kõik puuduvad päevad; `day` – üks kuupäev; `status` – andmebaasi seis.
+Tähendused: `start` – esmane käivitus / uuendus (ka vaikimisi, kui käsku ei anta); `update` – viimaste lõppenud päevade kontroll; `backfill` – kõik puuduvad päevad; `day` – üks kuupäev; `status` – andmebaasi seis.
 
-## 6. Piirangud ja edasiarendus
+## 6. Kuidas mäng hinnapäeva kasutab
+
+| Samm | Kood | Tegevus |
+|---|---|---|
+| Sobivate päevade leidmine | `db.saadaval_paevad()` | Tagastab sorteeritult kõik täielikud 96-perioodilised päevad |
+| Esimese päeva valik | `Kauplemismang.alusta()` | Server kutsub meetodit ilma kuupäevata; päev valitakse `random.choice(paevad)` abil |
+| Päeva hindade laadimine | `Kauplemismang._loe_taispaev(paev)` | Loeb `loe_paev` kaudu hinnad ja kontrollib uuesti, et ajatemplid on täpselt 96 oodatud väärtust; muidu `ManguViga` |
+| Järgmine päev | `Kauplemismang.uus_paev()` | Võtab kronoloogiliselt järgmise saadaoleva päeva; andmebaasi lõpus alustab esimesest päevast |
+
+Mängija kuupäeva ise valida ei saa: `/api/demo/start` kutsub `mang.alusta()` ilma argumendita ja päringu `date` välja ei loeta (vt [server](04-server-ja-manguseansid.md), [mängukell](06-serveripohine-mangukell.md)). Valitud päeva ISO-kuupäev on mänguseisu väljal `date` ning salvestatakse päeva lõpus ka tabelisse `daily_stats` (`market_date`).
+
+Elering annab ainult **hinnad**. Päikeseparkide ja tuulikute toodang ei tule Eleringist ega ilmaandmetest: `generators.tootmistegur()` arvutab selle deterministlikult hinnaperioodi ajatemplist (vt [akud ja generaatorid](09-akud-ja-generaatorid.md)).
+
+## 7. Piirangud ja edasiarendus
 
 - API päringu õnnestumine ei tähenda automaatselt, et päev on täielik; kontroll tehakse eraldi.
 - Kellakeeramise päevadel võib perioode olla 92 või 100; praegune mäng neid ei aktsepteeri.
-- `backfill` ei käivitu taustateenusena automaatselt: käsurea tööriist tuleb käivitada ise või seadistada eraldi ajastamine.
-- Ajalooliste hindade avalik kättesaadavus tähendab, et hindade peitmine Gridrushi API-s ei saa takistada kõikvõimalikke väliseid otsinguid.
+- `backfill` ega `update` ei käivitu taustateenusena automaatselt: käsurea tööriist tuleb käivitada ise või seadistada eraldi ajastamine.
+- Ajalooliste hindade avalik kättesaadavus tähendab, et hindade peitmine Gridrushi API-s ei saa takistada kõikvõimalikke väliseid otsinguid – eriti kuna mänguseisu `date` väli sisaldab päris kuupäeva.
 
-Seotud: [andmebaas](03-sqlite-andmebaas.md), [mängukell](06-serveripohine-mangukell.md).
+Seotud: [andmebaas](03-sqlite-andmebaas.md), [server](04-server-ja-manguseansid.md), [mängukell](06-serveripohine-mangukell.md), [anti-cheat](08-anti-cheat.md), [akud ja generaatorid](09-akud-ja-generaatorid.md).

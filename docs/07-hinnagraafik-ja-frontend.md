@@ -2,9 +2,18 @@
 
 ## 1. Failide rollid
 
-Veebipoole peamised failid on `public_html/index.html`, `public_html/js/chart.js` ja `public_html/js/trading.js`. Graafik teostatakse välise **Chart.js** teegi abil. HTML sisaldab nuppe ja elemente, JavaScript loeb neid `id` või CSS-klassi järgi ning muudab sisu serverilt saadud mänguseisu põhjal.
+Simulatsiooni lehe failid on `public_html/index.html`, `public_html/js/chart.js`, `public_html/js/trading.js` ja `public_html/js/global.js`. Graafik teostatakse välise **Chart.js 4** teegi abil (`cdn.jsdelivr.net/npm/chart.js@4`). Kõik skriptid laetakse `defer`-atribuudiga järjekorras Chart.js → `chart.js` → `global.js` → `trading.js`. HTML sisaldab nuppe ja elemente, JavaScript loeb neid `id` või CSS-klassi järgi ning muudab sisu serverilt saadud mänguseisu põhjal.
 
-`chart.js` vastutab hinnagraafiku, kiiruse, Play/Pause'i, päeva lõpu katte ja hinnapäringute eest. `trading.js` vastutab tehingukoguse, raha, aku, tehingusõnumite ja serverisse POST-päringute saatmise eest. Need kaks faili suhtlevad `window.kauplemine` objekti ja `window.synkroniseeriManguseis` funktsiooni kaudu.
+| Fail | Vastutus |
+|---|---|
+| `chart.js` | Hinnagraafik, kiirus, Play/Pause, hinnapäringute ajastus, päeva lõpu kate ja päevavahetus |
+| `trading.js` | Tehingukogus, ost/müük ja ootel korralduse peatamine, mängu POST-päringud, kuvatava seisu hoidmine (`manguseis`) |
+| `global.js` | Kõigi lehtede ühised abifunktsioonid: `loeAPI`/`saadaAPI`, `vormindaEuro`, parempoolne paneel (raha, kasum, aku, Taristu), päevaloendur ja saavutuste teavitused |
+| `info.js` | Info lehe Reset-nupp |
+
+`chart.js` ja `trading.js` suhtlevad `window.kauplemine` objekti ja `window.synkroniseeriManguseis` funktsiooni kaudu. `trading.js` kutsub lisaks globaalseid funktsioone `kuvaParemPaneel` (`global.js`) ja `uuendaNupud` (`chart.js`).
+
+Teised lehed kasutavad sama `global.js` faili: Töölaud (`setup.html`, `setup.js`) on akude ja generaatorite pood (vt [akud ja generaatorid](09-akud-ja-generaatorid.md)) ning Statistika (`stats.html`, `stats.js`) näitab mängu- ja koguajaloo statistikat ja saavutusi (vt [statistika ja saavutused](10-statistika-ja-saavutused.md)).
 
 ## 2. HTML-i tähtsad elemendid
 
@@ -12,20 +21,25 @@ Veebipoole peamised failid on `public_html/index.html`, `public_html/js/chart.js
 |---|---|
 | `#priceChart` | Chart.js joongraafiku `<canvas>` |
 | `#graph-message-time` | Nähtava perioodi Eesti kellaaeg |
-| `#graph-message-price` | Praegune hind ja selle tõusu/languse värv |
+| `#graph-message-price` | Praegune hind; `data-trend` (`Tõuseb`, `Langeb`, `Stabiilne`) määrab värvi |
+| `#graph-message-unit` | Hinnaühik `€/MWh` |
 | `#stats` | Seni nähtud hindade min, max ja keskmine |
-| `#date`, `#load` | Praeguse arendusversiooni käsitsi kuupäevavalik |
 | `#play-pause` | Mängu juhtimine (Reset on info lehel, `info.js`) |
-| `.speed-buttons button` | Kiiruse valikud 0.5×, 1×, 2×, 5× |
-| `#day-count` | Järjestikuse mängupäeva number |
-| `.battery-buy-button`, `.battery-sell-button` | Osta ja müü tehingu käivitamine |
+| `.speed-buttons button` | Kiiruse valikud 0.5×, 1×, 2×, 5× (`data-speed`, `aria-pressed`) |
+| `#day-count` | Mängupäeva järjekorranumber kujul `N. päev` (`day_number`) |
+| `.battery-buy-button`, `.battery-sell-button` | OSTA ja MÜÜ; ootel korralduse ajal muutub sama suuna nupp **PEATA** nupuks |
 | `.target-step-button`, `.target-amount` | Ostetava/müüdava koguse valimine MWh-des |
 | `.target-value` | Tehingu summa või hõljumisel rahalise muutuse eelvaade |
-| `.ri-money-sum`, `.battery-percent`, `.battery-capacity` | Rahajääk, aku täituvus ja salvestatud MWh |
-| `#day-end-overlay` | Päeva lõpus graafikut kattev kiht "Päev läbi" ja "Järgmine päev" nupuga |
 | `.event-container` | Kasutajale kuvatavad sündmused ja veateated |
+| `#day-end-overlay` | Päeva lõpus graafikut kattev kiht "Päev läbi" |
+| `#day-end-summary`, `#next-day-button`, `#day-end-error` | Päeva tehingute arv ja kasum, "Järgmine päev" nupp ja päevavahetuse veateade |
+| `.ri-gain-percent`, `.ri-money-sum` | Päevapõhine kasumiprotsent ja rahajääk |
+| `.battery`, `#battery-fill`, `.battery-label` | Aku SVG, selle täide ja aktiivse aku nimi |
+| `.battery-percent`, `.battery-capacity` | Aku täituvus protsendina ja `energia / maht MWh` |
+| `.ri-setup` | "Taristu" kast: generaatorite hetkevõimsus ja päeva toodang (vt jaotis 11) |
+| `.ri-automatic` | Kohatäide tulevase automatiseerimise jaoks; koodis kasutust pole |
 
-Kuupäevavalik on **praeguses koodis olemas**. Kui see enne avalikku juurutamist eemaldatakse, tuleb muuta ka vastavad JavaScripti viited ja kuupäeva lubamine serveri `/start` API-s.
+**Ajaloolist kuupäeva kasutajaliides püsivalt ei kuva.** Graafiku X-teljel on ainult kellaajad ja päises mängupäeva järjekorranumber. Kuupäev ilmub ainult päevavahetusel `.event-container` alale teatena `Algas uus mängupäev: <kuupäev>`; esimese päeva alustamisel kuupäeva ei näidata.
 
 ## 3. `chart.js` peamised olekumuutujad
 
@@ -35,41 +49,39 @@ Kuupäevavalik on **praeguses koodis olemas**. Kui see enne avalikku juurutamist
 | `hinnad` | 96 elemendiga hinnaloend; tulevaste hindade väärtused `null` |
 | `hetkeIndeks` | Graafikul viimati kuvatud hinnapunkt |
 | `avaldatudIndeks` | Viimane serveri avaldatud hinnaindeks; võib `hetkeIndeks`-ist veidi ees olla, kuni punkt oma kuvamisaega ootab |
-| `graafikuPaev` | Brauseris laetud kuupäev |
-| `serveriSeis` | Viimane serveri mänguseis |
+| `graafikuPaev` | Graafikule laetud serveri mängupäev (ISO-kuupäev) või tühi string |
+| `serveriSeis` | Viimane `synkroniseeriKell()`-ile antud serveri mänguseis |
+| `kiirus` | Kehtiv kiiruse kordaja (serverist või enne mängu kohalik valik) |
 | `kellaKinnitus`, `kellaKinnituseAeg` | Serveri kella lähteandmed ja brauseri `performance.now()` hetkeväärtus |
 | `taimer` | Järgmise hinnakontrolli `setTimeout` ID või `null`; selle järgi kuvatakse ka Play/Pause'i olekut |
 | `avamiseKaader` | Järgmise punkti kuvamise `setTimeout` ID või `null` |
 | `hindadeParing` | Pooleliolev hinnapäringu `Promise`, et vältida samal ajal mitut päringut |
-| `paringuNumber` | Päringute versiooninumber vananenud vastuste välistamiseks |
+| `paringuNumber` | Graafiku laadimiste versiooninumber vananenud vastuste välistamiseks |
 | `nahtudIndeksid` | Animeeritud punktide identifikaatorite `Set`, et animatsioon ei lähtestuks juhuslikult |
 | `kaivitamine`, `laadimine`, `sammKaib`, `paevLabi` | Erinevate asünkroonsete tegevuste ja päeva lõpu lipud |
 
-## 4. Graafiku laadimine – `laadiGraafik({ sailitaMang = false })`
+## 4. Graafiku laadimine – `laadiGraafik(paev)`
 
-Funktsioonil on kaks erinevat kasutusviisi:
-
-- `sailitaMang = false` tähendab käsitsi kuupäeva valimist: serveris alustatakse **uus mäng** ning raha/aku lähtestatakse.
-- `sailitaMang = true` tähendab käimasoleva mängu jaoks õige päeva hindade uuesti laadimist **ilma mängu uuesti alustamata**; seda kasutatakse näiteks lehe taastamisel ja päevavahetusel.
+Funktsioon laeb serveri mängupäeva `paev` hinnad graafikule **ilma mängu lähtestamata**. Seda kasutatakse mängu alustamisel, lehe taastamisel ja päevavahetusel. Mängupäeva valib alati server; kasutaja kuupäeva valida ei saa.
 
 Laadimise etapid:
 
-1. Välditakse samaaegset laadimist; väljalülitamisel peatatakse vajaduse korral vana graafik.
-2. `paringuNumber` abil märgitakse aktiivne päringuversioon.
-3. Eelmine Chart.js instants hävitatakse (`chart.destroy()`), et graafikut mitte üle vana joonistada.
-4. Vajadusel saadetakse uue mängu alustamise päring.
-5. Kutsutakse `kysiNahtavadHinnad()`, mis loeb `/api/demo/prices` vastuse.
-6. Kontrollitakse, et serveri päeva kuupäev sobib kasutajaliidesega.
-7. Uue `Chart` objekti X-telje sildid koostatakse ajatemplite põhjal; Y-andmed sisaldavad üksnes avanenud hindu.
-8. `kuvaSeis()` uuendab graafikut ja nähtavat statistikat.
-9. Vea korral näidatakse kasutajale veateade ning graafik eemaldatakse, et mitte näidata eksitavat seisundit.
+1. Välditakse samaaegset laadimist (`laadimine`).
+2. `paringuNumber` abil märgitakse aktiivne päringuversioon ja hinnasildile kirjutatakse `Laen hindu...`.
+3. Eelmine Chart.js instants hävitatakse (`chart.destroy()`) ning `hinnad`, `hetkeIndeks`, `avaldatudIndeks`, `avamiseKaader`, `nahtudIndeksid` ja `graafikuPaev` lähtestatakse.
+4. Kutsutakse `kysiNahtavadHinnad()`, mis loeb `/api/demo/prices` vastuse.
+5. Kontrollitakse, et serveri vastuse kuupäev on `paev` (muidu viga `Serveri mängupäev ei vasta oodatud kuupäevale.`).
+6. Uue `Chart` objekti X-telje sildid koostatakse ajatemplite põhjal; Y-andmed sisaldavad üksnes avanenud hindu.
+7. `kuvaSeis()` uuendab graafikut ja nähtavat statistikat.
+8. Vea korral näidatakse kasutajale veateade ning graafik eemaldatakse, et mitte näidata eksitavat seisundit.
 
 ## 5. Serveri hinnavastuse kontroll – `kysiNahtavadHinnad()`
 
-Kasutatakse:
+Päring tehakse `global.js` abifunktsiooniga:
 
 ```javascript
-fetch('/api/demo/prices', { cache: 'no-store' })
+loeAPI('/api/demo/prices', 'Hindu ei saanud laadida.')
+// loeAPI: fetch(aadress, { cache: 'no-store' }); vea korral visatakse serveri `error`
 ```
 
 Kood nõuab, et:
@@ -78,30 +90,30 @@ Kood nõuab, et:
 - `total` oleks 96 ja `prices.length` samuti 96;
 - `index` oleks täisarv 0–95;
 - igal hinnapunktil oleks lõplik arvuline `timestamp`;
-- **avamenud** indeksitel oleks lõplik arvuline `price`;
+- **avanenud** indeksitel oleks lõplik arvuline `price`;
 - **tulevastel** indeksitel oleks `price === null`.
 
 Kui üks neist tingimustest ei kehti, visatakse erind `Server tagastas vigased hinnaandmed.` See on brauseripoolne andmeleping, mis aitab vältida vigase vastuse tõttu vale graafiku joonistamist.
 
+Kui vastuses on `order_notice` (nt ootel korraldus tühistati või päev lõppes enne selle täitumist), näidatakse see `teata()` kaudu. Server saadab teate ainult ühe korra.
+
 ## 6. Hindade värskendamine – `uuendaNahtavaidHindu()`
 
-Funktsioon väldib päringut, kui graafikut veel ei ole või laadimine juba käib. Kui hinnapäring on pooleli, ootab see olemasolevat `Promise`'i. Vastasel korral salvestab oodatava kuupäeva ja päringu versiooni, pärib serverilt nähtavad hinnad ning kontrollib enne nende rakendamist, et mängupäev pole vahepeal vahetunud.
+Funktsioon väldib päringut, kui graafikut veel ei ole või laadimine juba käib. Kui hinnapäring on pooleli, ootab see olemasolevat `Promise`'i. Vastasel korral salvestab oodatava kuupäeva, päringu versiooni ja `window.kauplemine.toiminguNumber` väärtuse, pärib serverilt nähtavad hinnad ning kontrollib enne nende rakendamist, et mängupäev ega graafik pole vahepeal vahetunud.
 
 Kui vastus on sobiv:
 
 1. Uuendatakse `hinnad` ja `avaldatudIndeks`. Tulevased väärtused jäävad `null`-iks.
-2. Vastuses olev mänguseis (`state`: raha, aku, ootel korraldus) antakse `window.kauplemine.uuendaSeis()`-ile. **Eraldi seisupäringut ei tehta** – üks hinnapäring perioodi kohta katab kõik.
+2. Vastuses olev mänguseis (`state`: raha, aku, ootel korraldus, generaatorid) antakse `window.kauplemine.uuendaSeis()`-ile. **Eraldi seisupäringut ei tehta** – üks hinnapäring perioodi kohta katab kõik. `uuendaSeis` lükkab seisu tagasi, kui mõni toiming on pooleli või vahepeal alustati uut toimingut (`toiminguNumber` muutus), sest siis on hinnavastuse seis vanem kui toimingu vastus.
 3. Kui seis võeti kasutusele, sünkroniseeritakse brauseri kell sama vastuse järgi (`synkroniseeriKell(seis, aeg)`). Mõõtmise hetkeks loetakse päringu saatmise ja vastuse saabumise keskpunkt.
-4. Kui server teatab vastuses `day_finished`, käivitatakse kohe `kinnitaPaevaLopp()`.
-5. Uued punktid antakse kuvamiseks `naitaAvaldatudPunktid()`-ile (vt jaotis 8).
-
-`kysiNahtavadHinnad()` näitab ka serveri `order_notice` teadet (nt ootel korraldus tühistati või päev lõppes enne selle täitumist). Server saadab teate ainult ühe korra.
+4. Kui seis võeti kasutusele ja server teatab `state.day_finished`, käivitatakse kohe `kinnitaPaevaLopp()`.
+5. Uued punktid antakse kuvamiseks `naitaAvaldatudPunktid()`-ile (vt jaotis 8); kui uut punkti pole, värskendatakse `kuvaSeis()` kaudu.
 
 Sama lubatud hinna jaoks korduvate päringute tegemine ei avalda järgmisi hindu, sest lubatud indeks arvutatakse alati **serveris**.
 
 ## 7. Hinnakontrolli ajastus – `kaivitaTaimer()` ja `lisaPunkt()`
 
-`kaivitaTaimer()` ajastab järgmise kontrolli `setTimeout`-iga **järgmise hinnaperioodi algusele + 30 ms** (`PARINGU_VARU_MS`). Perioodi algus arvutatakse funktsiooniga `perioodiAlgus(indeks)` viimase serveri kellakinnituse põhjal. Pärast iga kontrolli ajastab taimer end uuesti.
+`kaivitaTaimer()` ajastab järgmise kontrolli `setTimeout`-iga **järgmise hinnaperioodi algusele + 30 ms** (`PARINGU_VARU_MS`). Perioodi algus arvutatakse funktsiooniga `perioodiAlgus(indeks)` viimase serveri kellakinnituse põhjal. Pärast iga kontrolli ajastab taimer end uuesti. Kiiruse muutmisel taimer peatatakse ja ajastatakse uue kiiruse järgi.
 
 `lisaPunkt()` arvutab `praeguneManguaeg()` abil eeldatava perioodi. Kui see on `avaldatudIndeks`-ist ees, küsitakse serverilt uued hinnad. Kui server polnud veel uude perioodi jõudnud, proovitakse 40 ms pärast uuesti (`KORDUSE_VIIDE_MS`). Kui kohaliku arvestuse järgi on 180 mängusekundit täis, kutsutakse `kinnitaPaevaLopp()`, mis kontrollib lõppu serverilt. Kui päeva lõpu kontroll põrkub pooleliolevale tehingule, proovitakse see varsti uuesti.
 
@@ -130,50 +142,95 @@ Varem kasutas graafik fikseeritud `setInterval(lisaPunkt, 1875 / kiirus)` taimer
 
 Pärast parandust (perioodi algusele joondatud taimer, üks päring perioodi kohta, kellasünk igast vastusest, kindla viitega kuvamine) olid 5× kiirusel kõik vahed ~367–382 ms (mediaan 375 ms) ja iga vastus tõi täpselt ühe punkti, nii tehingutega kui ilma.
 
-## 9. `kuvaSeis()` ja graafiku animatsioon
+## 9. `kuvaSeis()`, tehingumärgid ja animatsioon
 
-Funktsioon `kuvaSeis()` kontrollib, et praegusel indeksil oleks olemas arvuline hind; tulevast `null`-hinda ei kuvata. Seejärel kirjutab praeguse hinna graafikule, kutsub `chart.update()` ning arvutab **ainult seni avatud hindade** miinimumi, maksimumi ja aritmeetilise keskmise.
+Funktsioon `kuvaSeis()` kontrollib, et praegusel indeksil oleks olemas arvuline hind; tulevast `null`-hinda ei kuvata. Seejärel kirjutab praeguse hinna graafikule, kutsub `chart.update()` ning arvutab **ainult seni avatud hindade** miinimumi, maksimumi ja aritmeetilise keskmise. Kui `trading.js` seis on sama päeva kohta, kutsutakse lõpuks `window.kauplemine.kuvaHind(punkt, indeks)` (vt jaotis 10).
 
 Praegust hinda võrreldakse eelneva perioodiga, et näidata `Tõuseb`, `Langeb` või `Stabiilne` trendi. Kellaaja tekst arvutatakse Unixi ajatemplist `Europe/Tallinn` ajavööndis.
 
-Chart.js animatsioon kestab X/Y liikumisel 300 ms. Abifunktsioon `indeksiVahe(context, axis)` proovib uue punkti liikumise alguskoordinaadi võtta eelmiselt punktilt. `nahtudIndeksid` Set väldib sama animatsiooni uuesti alustamist iga kasutajaliidese värskenduse korral. Graafiku uuestilaadimisel see Set tühjendatakse.
+**Tehingumärgid.** Server saadab seisu väljal `trade_points` praeguse päeva perioodid, millel osteti (`buy`) või müüdi (`sell`). Graafik värvib nende perioodide punktid ja sealt algava joonelõigu (`segment.borderColor`) CSS-värviga `--color-charging` või `--color-discharging`. Chart.js plugin `tehinguRiba` joonistab lisaks perioodi laiuse õrna taustatulba ja 4 px riba X-telje alla. Ootel korralduse puhul märgitakse samamoodi iga periood, mil mõni selle osa täideti.
+
+Chart.js animatsioon kestab X/Y liikumisel 300 ms. Abifunktsioon `indeksiVahe(context, axis)` võtab uue punkti liikumise alguskoordinaadi eelmiselt punktilt. `nahtudIndeksid` Set väldib sama animatsiooni uuesti alustamist iga kasutajaliidese värskenduse korral. Graafiku uuestilaadimisel see Set tühjendatakse.
 
 ## 10. `trading.js` – tehingud ja nupud
 
 ### `kuvaKauplemine()`
 
-Loeb `manguseis` ja `kogus` väärtusi ning uuendab rahajääki, aku protsenti, MWh teksti, kasumiprotsenti ja tehingunuppude lubatavust. Aku SVG täite ristküliku laius arvutatakse energia suhtena mahutavusse. Ostunupp keelatakse, kui pole ruumi või raha; müüginupp keelatakse, kui akus pole piisavalt energiat või negatiivse hinna müük viiks rahajäägi lubamatult alla nulli. Need on kasutajaliidese kontrollid – server kontrollib reegleid samuti.
+Loeb `manguseis` ja `kogus` väärtusi, kuvab valitud koguse, tehingu summa ja nuppude oleku ning kutsub `kuvaParemPaneel(s)` (jaotis 11) ja `uuendaNupud()`.
+
+- Ootel korralduse (`pending_order.tegevus`) ajal muutub sama suuna nupp **PEATA** nupuks (`aria-pressed="true"`), teine nupp keelatakse ning aku laadimise/tühjendamise CSS-animatsioon (`.charging`/`.discharging`) käib kogu korralduse aja.
+- Ostunupp keelatakse, kui akus pole ruumi (`energy + kogus > capacity`) või raha ei jätku. Müüginupp keelatakse, kui akus pole piisavalt energiat või negatiivse hinna müük viiks rahajäägi alla nulli.
+
+Need on kasutajaliidese kontrollid – server kontrollib reegleid samuti.
 
 ### `kauplemiseAPI(aadress, andmed = {})`
 
-Koostab JSON POST-päringu, keelab paralleelsed tehingud `paringKaib` kaudu, loeb JSON-vastuse ning salvestab serveri kinnitatud mänguseisu. Kui tegemist oli `/api/demo/trade` päringuga, kutsub see `window.synkroniseeriManguseis(tulemus)`, et graafik saaks hinnaperioodi serveriga kooskõlla viia. `finally` taastab kasutajaliidese nupud sõltumata päringu tulemusest.
+Saadab `saadaAPI` (`global.js`) kaudu JSON POST-päringu, keelab paralleelsed toimingud `paringKaib` kaudu, suurendab `toiminguNumber`-it ning salvestab serveri kinnitatud mänguseisu `manguseis` muutujasse. Kui tegemist oli `/api/demo/trade` päringuga, kutsub see `window.synkroniseeriManguseis(tulemus)`, et graafik saaks hinnaperioodi serveriga kooskõlla viia. Kui vastuses on `achievements` (tehing ja päevavahetus), antakse need `kasitleSaavutusi()`-le. `finally` taastab kasutajaliidese nupud sõltumata päringu tulemusest.
 
 ### `taastaKauplemine()`
 
-Saadab `GET /api/demo/state`, et taastada serveris olev mänguseis. Seda kasutatakse lehe avamisel ja päeva lõpu kinnitamisel, mitte iga hinnapunkti juures. Kui server vastab `active: false`, muudetakse kohalik `manguseis = null`. Seega ei kasutata brauseri varasemat infot mängu autoriteetse seisuna.
+Saadab `GET /api/demo/state`, et taastada serveris olev mänguseis. Seda kasutatakse lehe avamisel ja päeva lõpu kinnitamisel, mitte iga hinnapunkti juures. Kui server vastab `active: false`, muudetakse kohalik `manguseis = null`. Seega ei kasutata brauseri varasemat infot mängu autoriteetse seisuna. Ka selle vastuse `order_notice` kuvatakse.
 
-### `teeTehing(tegevus)`
+### `teeTehing(tegevus)` ja `peataKorraldus()`
 
-Saadab valitud tegevuse (`buy` või `sell`) ning koguse `quantity` väljana. Edu korral kuvatakse serveri `message` ja ajutine aku laadimise/tühjendamise CSS-animatsioon; vea korral ilmub `.event-container` alale veateade.
+`teeTehing` saadab `/api/demo/trade` päringuga tegevuse (`buy` või `sell`) ning koguse `quantity` väljana. Server loob korralduse, täidab kohe aku võimsusega lubatud osa ja jätab ülejäänu ootele ([kauplemisloogika](05-kauplemisloogika.md)). Edu korral kuvatakse serveri `message`; kui korraldus täitus kohe, näidatakse 800 ms aku animatsiooni. Vea korral ilmub `.event-container` alale veateade.
+
+`nupuVajutus(tegevus)` otsustab, kas nupp teeb uue tehingu või peatab sama suuna ootel korralduse. `peataKorraldus()` saadab `POST /api/demo/cancel-order`; juba täidetud osad jäävad kehtima.
 
 ### Koguse valimine ja summa eelvaade
 
-`.target-step-button` elementide `data-step` väärtused on `-10`, `-0.5`, `+0.5`, `+10`. Frontend piirab valitavat kogust vähemalt 0,5 MWh-ni ning kõige rohkem aku maksimaalse mahuni. Kui kasutaja viib hiire ostu- või müüginupule, arvutab UI `kogus * s.price` põhjal tehingu **eelvaate** koos märgi ja värviga; tegelik tulemus arvutatakse tehingu sooritamisel serveris, mistõttu hind võib vahepeal muutuda.
+`.target-step-button` elementide `data-step` väärtused on `-10`, `-0.5`, `+0.5`, `+10`; algkogus on 1 MWh. Frontend piirab valitavat kogust vähemalt 0,5 MWh-ni ning kõige rohkem aktiivse aku mahuni (`capacity`). Kui kasutaja viib hiire ostu- või müüginupule, arvutab UI `kogus * s.price` põhjal tehingu **eelvaate** koos märgi ja värviga; ootel korralduse ajal eelvaadet ei näidata. Kui kogus ületab ühe perioodi piiri (`max_trade_MWh`), lisatakse summale `≈`, sest järgmised osad täidetakse hilisemate perioodide hinnaga. Tegelik tulemus arvutatakse serveris.
 
 ### `window.kauplemine` avalik liides
 
-See objekt võimaldab `chart.js`-il kauplemisloogikat välja kutsuda, ilma et viimane peaks teadma iga HTTP-päringu detaile. Olulised liikmed on `aktiivne`, `toimetab`, `seis`, `taasta`, `alusta`, `jatka`, `peata`, `muudaKiirust`, `uusPaev`, `kuvaHind`, `nulli` ja `teata`.
+See objekt võimaldab `chart.js`-il kauplemisloogikat välja kutsuda, ilma et viimane peaks teadma iga HTTP-päringu detaile.
 
-`kuvaHind` uuendab ainult **brauseris kuvatavat** vara ja kasumit käesoleva nähtava hinnaga; see ei salvesta raha ega energiat serveris ning ei määra tehingute tegelikku hinda.
+| Liige | Tähendus |
+|---|---|
+| `aktiivne`, `toimetab`, `toiminguNumber`, `seis` | Kas mäng on olemas, kas toiming on pooleli, toimingute loendur ja viimane seis |
+| `taasta` | `taastaKauplemine()` |
+| `alusta(ainultPuudumisel)` | `POST /api/demo/start` väljaga `only_if_missing`; kuupäeva ei saadeta |
+| `jatka`, `peata`, `muudaKiirust`, `uusPaev` | `/resume`, `/pause`, `/speed`, `/next-day` |
+| `uuendaSeis(seis, toiming)` | Hinnavastuse seisu rakendamine; tagastab `false`, kui seis on vananenud |
+| `kuvaHind(hind, indeks)` | Kuvatava vara ja kasumi arvutamine nähtava hinnaga |
+| `teata` | Teate kirjutamine `.event-container` alale |
 
-## 11. Lehe elutsükkel
+`kuvaHind` arvutab vara väärtuse samal viisil nagu server (`_vara_vaartus`): `balance + energy × max(price, 0) × sell_efficiency + equipment_value`. Päeva kasum ja `profit_percent` arvutatakse päeva algväärtuse `day_start_value` suhtes. Tulemus kirjutatakse ainult brauseri `manguseis` koopiasse (`index`, `price`, `timestamp`, `asset_value`, `day_profit`, `profit_percent`); see ei salvesta midagi serveris ega määra tehingute tegelikku hinda. Toimingu ajal (`paringKaib`) funktsioon midagi ei muuda. Vara väärtuse reeglid: [akud ja generaatorid](09-akud-ja-generaatorid.md).
 
-- `load`: kutsutakse `alustaGraafik({ automaatne: true })`; olemasolev mäng taastatakse või luuakse uus.
-- `pagehide`: salvestatakse Play/Pause soov `sessionStorage`-isse, peatatakse kohalik taimer ja püütakse `navigator.sendBeacon` abil serverile pausipäring saata. Selle päringu kohalejõudmine pole garanteeritud.
-- `pageshow` koos `event.persisted = true`: brauseri Back/Forward Cache'ist naasmisel taastatakse seis serverist uuesti.
+## 11. `global.js` – parempoolne paneel ja ühised funktsioonid
 
-## 12. Piirangud
+`kuvaParemPaneel(s)` kuvab kõigil lehtedel sama paneeli (`s` on mänguseis või `null`):
 
-Veebiliides ei ole turvapiir: DevToolsis saab JavaScripti muuta, kuid serveri raha, aku, hinnaperioodi ja lubatud hindade kontroll jääb serveri ülesandeks. Graafik sõltub Chart.js teegist; ilma selleta ei looda graafikuobjekti. Käsitsi kuupäevavalik ja Reset on käesolevas versioonis olemas; nende hilisem eemaldamine eeldab kooskõlalisi muudatusi HTML-is, JavaScriptis ja API-s.
+- `.ri-money-sum` – `balance` eurodes (`vormindaEuro`);
+- `.ri-gain-percent` – `profit_percent` märgiga ja värviga (kasum `--color-charging`, kahjum `--color-loss`);
+- `.battery-percent`, `.battery-capacity` – `energy / capacity`;
+- `.battery-label` – aktiivse aku nimi (`battery_models[active_battery].nimi`);
+- `.battery` klass `power`, `balanced` või `storage` täislaadimise aja (`capacity / battery_power`) järgi (`leiaAkuTuup`) ning `top-tier`, kui maht on vähemalt 150 MWh;
+- `#battery-fill` laius `184 × energy / capacity` SVG-ühikut.
 
-Seotud: [mängukell](06-serveripohine-mangukell.md), [server](04-server-ja-manguseansid.md), [anti-cheat](08-anti-cheat.md).
+`kuvaTaristu(s)` täidab **Taristu** kasti (`.ri-setup`) serveri väljadest:
+
+| Väli kastis | Allikas |
+|---|---|
+| Päike / Tuul: hetkevõimsus ja nimivõimsus (`0 MW / 5 MW`), generaatorite arv | `generator_output_MW.solar`/`.wind`; nimivõimsus `owned_generators` ja `generator_models[id].voimsus` summana |
+| Kogutoodang | `generator_output_MW.solar + generator_output_MW.wind` |
+| Täna toodetud | `generator_energy_today_MWh` |
+| Täna teenitud | `generator_revenue_today` (alati `+`, sest generaatorid müüvad ainult mittenegatiivse hinnaga) |
+
+Tootva allika rida saab klassi `producing` (juhtme ja ikooni animatsioon), tuuliku rootori kiirus (`data-speed` `slow`/`medium`/`fast`) sõltub hetkevõimsuse osakaalust nimivõimsusest ning pausil (`!running`) saab kast klassi `paused`. Poe vihje `.ri-setup-hint` on nähtav ainult siis, kui mängijal pole ühtegi generaatorit. Toodangu arvutus: [akud ja generaatorid](09-akud-ja-generaatorid.md).
+
+Simulatsiooni lehel uuendab paneeli `trading.js` iga `kuvaKauplemine()` kutsega. Teistel lehtedel (`window.kauplemine` puudub) loeb `laadiParemPaneel()` seisu `GET /api/demo/state` kaudu ja kordab seda iga 5 sekundi järel, kui mäng lehe avamisel käis; sama funktsioon uuendab ka `#day-count` (`kuvaPaevadeLoendur`) ja Töölaua akutulpa. `kasitleSaavutusi()` näitab uute saavutuste hüpikteateid (vt [statistika ja saavutused](10-statistika-ja-saavutused.md)).
+
+## 12. Lehe elutsükkel
+
+- `load`: kutsutakse `alustaGraafik({ automaatne: true })`, mis küsib `taasta()` kaudu serveri seisu. **Uut mängu lehe avamine ei loo**: kui mängu pole, kuvatakse graafiku kohal `Vajuta Play`. Olemasoleva mängu graafik laetakse; kui kell käis, peatatakse see (`peata()`) ja kuvatakse `Eelmine mäng taastatud. Vajuta Play.`; lõppenud päeva puhul avatakse päeva lõpu kate.
+- **Play** ilma aktiivse mänguta kutsub `alusta()` (päeva valib server juhuslikult), laeb graafiku, käivitab kella `jatka()` kaudu ja ajastab `kaivitaTaimer()`. Aktiivse mängu puhul jätkab Play pausilt.
+- **Päeva lõpp**: kui `paevLabi` on tõene, on Play/Pause keelatud ja edasi saab ainult nupuga "Järgmine päev" (`alustaUutPaeva()`). See kutsub `uusPaev()`, laeb uue päeva graafiku ja käivitab kella. Kui päev vahetus serveris, kuid graafiku laadimine ebaõnnestus, ei vii uus katse serverit veel ühte päeva edasi (kontroll `seis.date === graafikuPaev`).
+- `pagehide`: peatatakse kohalik taimer, kella kinnitus märgitakse seisvaks ning käiva mängu korral püütakse `navigator.sendBeacon` abil saata `/api/demo/pause`. Selle päringu kohalejõudmine pole garanteeritud.
+- `pageshow` koos `event.persisted = true`: brauseri Back/Forward Cache'ist naasmisel taastatakse seis serverist uuesti (`alustaGraafik({ automaatne: true })`).
+
+## 13. Piirangud
+
+Veebiliides ei ole turvapiir: DevToolsis saab JavaScripti muuta, kuid serveri raha, aku, hinnaperioodi ja lubatud hindade kontroll jääb serveri ülesandeks. Graafik sõltub CDN-ist laetavast Chart.js teegist; ilma selleta ei looda graafikuobjekti. Reset on lõppkasutajale olemas info lehel: `info.js` küsib kinnitust ja saadab `POST /api/demo/reset`, mis eemaldab mängu serveri mälust; mängijaküpsis jääb alles ja uus mäng algab simulatsiooni lehel Play vajutamisel.
+
+Seotud: [mängukell](06-serveripohine-mangukell.md), [server](04-server-ja-manguseansid.md), [kauplemisloogika](05-kauplemisloogika.md), [anti-cheat](08-anti-cheat.md), [akud ja generaatorid](09-akud-ja-generaatorid.md), [statistika ja saavutused](10-statistika-ja-saavutused.md).
