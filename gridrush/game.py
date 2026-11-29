@@ -664,9 +664,13 @@ class Kauplemismang:
 
             self._uuenda_kell()
 
+            teade = self.korralduse_teade
+            self.korralduse_teade = None
+
             # Ajatemplid võib ette teada, kuid tulevased hinnad
             # jäävad peidetuks kuni vastava perioodi alguseni.
             return {
+                "order_notice": teade,
                 "date": self.paev,
                 "total": len(self.hinnad),
                 "index": self.indeks,

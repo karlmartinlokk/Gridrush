@@ -33,11 +33,13 @@ Kuupäevavalik on **praeguses koodis olemas**. Kui see enne avalikku juurutamist
 |---|---|
 | `chart` | Chart.js instants või `null` |
 | `hinnad` | 96 elemendiga hinnaloend; tulevaste hindade väärtused `null` |
-| `hetkeIndeks` | Viimati serverilt kinnitatud nähtav hinnapunkt |
+| `hetkeIndeks` | Graafikul viimati kuvatud hinnapunkt |
+| `avaldatudIndeks` | Viimane serveri avaldatud hinnaindeks; võib `hetkeIndeks`-ist veidi ees olla, kuni punkt oma kuvamisaega ootab |
 | `graafikuPaev` | Brauseris laetud kuupäev |
 | `serveriSeis` | Viimane serveri mänguseis |
 | `kellaKinnitus`, `kellaKinnituseAeg` | Serveri kella lähteandmed ja brauseri `performance.now()` hetkeväärtus |
-| `taimer` | `setInterval` ID või `null`, mille järgi juhitakse Play/Pause'i |
+| `taimer` | Järgmise hinnakontrolli `setTimeout` ID või `null`; selle järgi kuvatakse ka Play/Pause'i olekut |
+| `avamiseKaader` | Järgmise punkti kuvamise `setTimeout` ID või `null` |
 | `hindadeParing` | Pooleliolev hinnapäringu `Promise`, et vältida samal ajal mitut päringut |
 | `paringuNumber` | Päringute versiooninumber vananenud vastuste välistamiseks |
 | `nahtudIndeksid` | Animeeritud punktide identifikaatorite `Set`, et animatsioon ei lähtestuks juhuslikult |
@@ -85,17 +87,50 @@ Kui üks neist tingimustest ei kehti, visatakse erind `Server tagastas vigased h
 
 Funktsioon väldib päringut, kui graafikut veel ei ole või laadimine juba käib. Kui hinnapäring on pooleli, ootab see olemasolevat `Promise`'i. Vastasel korral salvestab oodatava kuupäeva ja päringu versiooni, pärib serverilt nähtavad hinnad ning kontrollib enne nende rakendamist, et mängupäev pole vahepeal vahetunud.
 
-Kui vastus on sobiv, uuendatakse `hinnad`, `hetkeIndeks` ja Chart.js andmemassiiv. Uue indeksi hind kuvatakse, tulevased väärtused jäävad `null`-iks. `kuvaSeis()` arvutab nähtud hindadest statistika.
+Kui vastus on sobiv:
+
+1. Uuendatakse `hinnad` ja `avaldatudIndeks`. Tulevased väärtused jäävad `null`-iks.
+2. Vastuses olev mänguseis (`state`: raha, aku, ootel korraldus) antakse `window.kauplemine.uuendaSeis()`-ile. **Eraldi seisupäringut ei tehta** – üks hinnapäring perioodi kohta katab kõik.
+3. Kui seis võeti kasutusele, sünkroniseeritakse brauseri kell sama vastuse järgi (`synkroniseeriKell(seis, aeg)`). Mõõtmise hetkeks loetakse päringu saatmise ja vastuse saabumise keskpunkt.
+4. Kui server teatab vastuses `day_finished`, käivitatakse kohe `kinnitaPaevaLopp()`.
+5. Uued punktid antakse kuvamiseks `naitaAvaldatudPunktid()`-ile (vt jaotis 8).
+
+`kysiNahtavadHinnad()` näitab ka serveri `order_notice` teadet (nt ootel korraldus tühistati või päev lõppes enne selle täitumist). Server saadab teate ainult ühe korra.
 
 Sama lubatud hinna jaoks korduvate päringute tegemine ei avalda järgmisi hindu, sest lubatud indeks arvutatakse alati **serveris**.
 
-## 7. Kohalik graafikukell – `lisaPunkt()`
+## 7. Hinnakontrolli ajastus – `kaivitaTaimer()` ja `lisaPunkt()`
 
-`lisaPunkt` loeb brauseris arvutatud mänguaja `praeguneManguaeg()` kaudu ja võrdleb eeldatavat hinnaperioodi `hetkeIndeks` väärtusega. Kui aeg on edasi liikunud, küsitakse serverilt uued lubatud hinnad. Kui päring ebaõnnestub, näidatakse viga ning **järgmisel sammul proovitakse uuesti**. Kohalikku taimerit hinnapäringu vea tõttu enam ei peatata – see väldib brauseri ja serveri kellade lahknemist.
+`kaivitaTaimer()` ajastab järgmise kontrolli `setTimeout`-iga **järgmise hinnaperioodi algusele + 30 ms** (`PARINGU_VARU_MS`). Perioodi algus arvutatakse funktsiooniga `perioodiAlgus(indeks)` viimase serveri kellakinnituse põhjal. Pärast iga kontrolli ajastab taimer end uuesti.
 
-Kui kohaliku arvestuse järgi on 180 mängusekundit täis, kutsutakse `kinnitaPaevaLopp()`, mis kontrollib lõppu serverilt. Graafiku joonistamise intervall on tavakiirusel `180000 / 96` millisekundit ning muutub `kiirus` kordaja järgi.
+`lisaPunkt()` arvutab `praeguneManguaeg()` abil eeldatava perioodi. Kui see on `avaldatudIndeks`-ist ees, küsitakse serverilt uued hinnad. Kui server polnud veel uude perioodi jõudnud, proovitakse 40 ms pärast uuesti (`KORDUSE_VIIDE_MS`). Kui kohaliku arvestuse järgi on 180 mängusekundit täis, kutsutakse `kinnitaPaevaLopp()`, mis kontrollib lõppu serverilt. Kui päeva lõpu kontroll põrkub pooleliolevale tehingule, proovitakse see varsti uuesti.
 
-## 8. `kuvaSeis()` ja graafiku animatsioon
+Kui server on kella vahepeal peatanud (nt teises vahelehes), taimer end enam ei ajasta ja Play/Pause nupp näitab peatatud olekut.
+
+## 8. Punktide kuvamine – `naitaAvaldatudPunktid()`
+
+Punkt ei ilmu graafikule hetkel, mil serveri vastus juhtub saabuma, vaid **kindla viitega pärast oma perioodi algust**: `perioodiAlgus(k) + kuvamiseViide()`. Viide on kolmandik perioodist, kuid mitte üle 250 ms (5× kiirusel 125 ms). Nii on punktide vahed ühtlased ka siis, kui päringute kestus kõigub.
+
+- Kui punkt saabus oma ajast hiljem, kuvatakse see kohe ja järgmised jäävad oma aegadele.
+- Pausil kuvatakse avaldatud punkt kohe.
+- Kui maha on jäänud rohkem kui `SUJUVAID_PUNKTE_MAX` (5) punkti, näiteks peidetud vahelehelt naastes, kuvatakse vahepealsed ilma animatsioonita ja animeeritakse ainult viimane.
+
+```text
+perioodi algus ──30 ms──► hinnapäring ──~10 ms──► vastus ──► punkt ilmub (algus + 125 ms)
+```
+
+### Parandus: punktid tulid paaride kaupa (5× kiirus)
+
+Varem kasutas graafik fikseeritud `setInterval(lisaPunkt, 1875 / kiirus)` taimerit ning iga hinnapäringu järel tehti veel eraldi seisupäring (`taasta()`). Mõõtmised näitasid:
+
+- Päeva alguses langes iga taimeri tikk perioodi piirist vaid 0–12 ms kaugusele.
+- Väike kellanihe (tehingu vastus, Windowsi taimeri ~15 ms täpsus, hõivatud brauser) viis tiku piirist ettepoole. Siis ei toonud üks päring uut punkti ja järgmine tõi kaks, mis kuvati ~189 ms vahega, millele järgnes ~560 ms paus.
+- Teine seisupäring muutis `toiminguNumber`-it, mistõttu hinnavastuse seis ja kellasünk lükati alati tagasi ning kell ei saanud päeva jooksul end ise parandada.
+- Server ei olnud põhjus: päring võttis ~9 ms ega aeglustunud päevadega.
+
+Pärast parandust (perioodi algusele joondatud taimer, üks päring perioodi kohta, kellasünk igast vastusest, kindla viitega kuvamine) olid 5× kiirusel kõik vahed ~367–382 ms (mediaan 375 ms) ja iga vastus tõi täpselt ühe punkti, nii tehingutega kui ilma.
+
+## 9. `kuvaSeis()` ja graafiku animatsioon
 
 Funktsioon `kuvaSeis()` kontrollib, et praegusel indeksil oleks olemas arvuline hind; tulevast `null`-hinda ei kuvata. Seejärel kirjutab praeguse hinna graafikule, kutsub `chart.update()` ning arvutab **ainult seni avatud hindade** miinimumi, maksimumi ja aritmeetilise keskmise.
 
@@ -103,7 +138,7 @@ Praegust hinda võrreldakse eelneva perioodiga, et näidata `Tõuseb`, `Langeb` 
 
 Chart.js animatsioon kestab X/Y liikumisel 300 ms. Abifunktsioon `indeksiVahe(context, axis)` proovib uue punkti liikumise alguskoordinaadi võtta eelmiselt punktilt. `nahtudIndeksid` Set väldib sama animatsiooni uuesti alustamist iga kasutajaliidese värskenduse korral. Graafiku uuestilaadimisel see Set tühjendatakse.
 
-## 9. `trading.js` – tehingud ja nupud
+## 10. `trading.js` – tehingud ja nupud
 
 ### `kuvaKauplemine()`
 
@@ -115,7 +150,7 @@ Koostab JSON POST-päringu, keelab paralleelsed tehingud `paringKaib` kaudu, loe
 
 ### `taastaKauplemine()`
 
-Saadab `GET /api/demo/state`, et taastada serveris olev mänguseis. Kui server vastab `active: false`, muudetakse kohalik `manguseis = null`. Seega ei kasutata brauseri varasemat infot mängu autoriteetse seisuna.
+Saadab `GET /api/demo/state`, et taastada serveris olev mänguseis. Seda kasutatakse lehe avamisel ja päeva lõpu kinnitamisel, mitte iga hinnapunkti juures. Kui server vastab `active: false`, muudetakse kohalik `manguseis = null`. Seega ei kasutata brauseri varasemat infot mängu autoriteetse seisuna.
 
 ### `teeTehing(tegevus)`
 
@@ -131,13 +166,13 @@ See objekt võimaldab `chart.js`-il kauplemisloogikat välja kutsuda, ilma et vi
 
 `kuvaHind` uuendab ainult **brauseris kuvatavat** vara ja kasumit käesoleva nähtava hinnaga; see ei salvesta raha ega energiat serveris ning ei määra tehingute tegelikku hinda.
 
-## 10. Lehe elutsükkel
+## 11. Lehe elutsükkel
 
 - `load`: kutsutakse `alustaGraafik({ automaatne: true })`; olemasolev mäng taastatakse või luuakse uus.
 - `pagehide`: salvestatakse Play/Pause soov `sessionStorage`-isse, peatatakse kohalik taimer ja püütakse `navigator.sendBeacon` abil serverile pausipäring saata. Selle päringu kohalejõudmine pole garanteeritud.
 - `pageshow` koos `event.persisted = true`: brauseri Back/Forward Cache'ist naasmisel taastatakse seis serverist uuesti.
 
-## 11. Piirangud
+## 12. Piirangud
 
 Veebiliides ei ole turvapiir: DevToolsis saab JavaScripti muuta, kuid serveri raha, aku, hinnaperioodi ja lubatud hindade kontroll jääb serveri ülesandeks. Graafik sõltub Chart.js teegist; ilma selleta ei looda graafikuobjekti. Käsitsi kuupäevavalik ja Reset on käesolevas versioonis olemas; nende hilisem eemaldamine eeldab kooskõlalisi muudatusi HTML-is, JavaScriptis ja API-s.
 

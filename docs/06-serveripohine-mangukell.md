@@ -85,7 +85,7 @@ Näide: kui kell käis 10 sekundit 1× kiirusega, on mänguaega kulunud 10 sekun
 
 Kui kogunenud aeg jõuab 180-ni, seab server `paev_labi = True`, `kaib = False` ja `viimane_kell = None`. Serveri tehingumeetod tõrjub seejärel tehinguid veaga `Päev on lõppenud. Alusta uut päeva.`
 
-Brauseris käivitab `chart.js` funktsioon `kinnitaPaevaLopp()` eraldi seisupäringu. Selle mõte on vältida olukorda, kus brauser näitab mängupäeva lõppenuna, kuigi server pole veel sama piiri saavutanud. Alles serveri `day_finished` kinnitusel avatakse päeva lõpu dialoog.
+Brauseris käivitab `chart.js` funktsioon `kinnitaPaevaLopp()` eraldi seisupäringu (kas kohaliku kella 180 sekundi piiril või kohe, kui hinnavastus teatab `day_finished`). Selle mõte on vältida olukorda, kus brauser näitab mängupäeva lõppenuna, kuigi server pole veel sama piiri saavutanud. Alles serveri `day_finished` kinnitusel avatakse päeva lõpu dialoog.
 
 Lõpu eel proovib brauser lisaks laadida viimased avanenud hinnad; selle võrguvea korral ei takistata päeva lõpetamist.
 
@@ -104,7 +104,9 @@ Kasutajaliides laeb pärast seda uue päeva graafiku ja käivitab serveri kella 
 
 ## 8. Brauseripoolne kella sünkroniseerimine
 
-`chart.js` ei küsi serverilt iga animatsioonikaadri jaoks uut kella. Funktsioon `synkroniseeriKell(seis)` salvestab serveri väljad `elapsed_seconds`, `speed`, `running` ja kohaliku `performance.now()` lähtepunkti. Funktsioon `praeguneManguaeg()` lisab sellele brauseris möödunud aja ja piirab tulemuse 180-ga.
+`chart.js` ei küsi serverilt iga animatsioonikaadri jaoks uut kella. Funktsioon `synkroniseeriKell(seis, aeg)` salvestab serveri väljad `elapsed_seconds`, `speed`, `running` ja kohaliku `performance.now()` lähtepunkti. Funktsioon `praeguneManguaeg()` lisab sellele brauseris möödunud aja ja piirab tulemuse 180-ga.
+
+Kell sünkroniseeritakse igast hinnapäringu vastusest. Lähtepunktiks loetakse päringu saatmise ja vastuse saabumise keskpunkt, sest server mõõtis aja umbes päringu keskel. Selle kella järgi ajastatakse järgmine hinnakontroll perioodi algusele (vt [hinnagraafik](07-hinnagraafik-ja-frontend.md), jaotised 7–8).
 
 See on **kuvamise hinnang**, mitte serveri autoriteetne kell. Kui brauser hindab, et uus indeks on kätte jõudnud, küsib ta `GET /api/demo/prices`; server ütleb, milline indeks ja hind on tegelikult lubatud.
 
