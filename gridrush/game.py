@@ -377,34 +377,36 @@ class Kauplemismang:
             int(self.mangitud_sekundid / PERIOODI_PIKKUS)
         )
 
-        self._arvesta_generaatorite_myyk()
-
         # Leiame suurima vara väärtuse ka vahepealsetel
         # hinnapunktidel, millest kell võis üle liikuda.
         generaatorid = self._generaatorite_vaartus()
 
-        tipp = max(
-            self.raha + self.energia * self.hinnad[i]["price"] + generaatorid
-            for i in range(eelmine_indeks, self.indeks + 1)
         tipp = (
             self.raha
             + self.energia * self.hinnad[eelmine_indeks]["price"]
+            + generaatorid
         )
 
         # Täidame korraldust igal vahepeal alanud perioodil.
         for i in range(eelmine_indeks + 1, uus_indeks + 1):
             self.indeks = i
 
+            self._arvesta_generaatorite_myyk()
+
             tipp = max(
                 tipp,
-                self.raha + self.energia * self.hinnad[i]["price"]
+                self.raha
+                + self.energia * self.hinnad[i]["price"]
+                + generaatorid
             )
 
             self._taida_ootel_korraldus()
 
             tipp = max(
                 tipp,
-                self.raha + self.energia * self.hinnad[i]["price"]
+                self.raha
+                + self.energia * self.hinnad[i]["price"]
+                + generaatorid
             )
 
         # Päeva lõpus peatame mängu.
@@ -412,6 +414,8 @@ class Kauplemismang:
             self.paev_labi = True
             self.kaib = False
             self.viimane_kell = None
+
+            self._arvesta_generaatorite_myyk()
 
             if self.ootel_korraldus is not None:
                 alles = self.ootel_korraldus['kogus_alles']
