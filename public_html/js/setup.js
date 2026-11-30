@@ -1,5 +1,5 @@
 // Seadistuse leht: pood, akude valik ja generaatorite kuvamine.
-// Autor: Karl-Martin Lokk
+// Autorid: Karl-Martin Lokk, Mathias Mander
 
 // Poe akud. Need andmed peavad ühtima serveri failiga gridrush/batteries.py.
 const POE_AKUD = [
@@ -332,7 +332,7 @@ document.querySelectorAll('.store-buy').forEach(nupp => {
 
                 // Saadame ostu serverile.
                 const tulemus = await saadaAPI(
-                    '/api/demo/buy-generator',
+                    'cgi-bin/api.py/demo/buy-generator',
                     {
                         generator_id: generaatoriId
                     }
@@ -356,7 +356,7 @@ document.querySelectorAll('.store-buy').forEach(nupp => {
 
                 // Ostame aku serveris.
                 const ostuTulemus = await saadaAPI(
-                    '/api/demo/buy-battery',
+                    'cgi-bin/api.py/demo/buy-battery',
                     andmed
                 );
 
@@ -364,7 +364,7 @@ document.querySelectorAll('.store-buy').forEach(nupp => {
 
                 // Aktiveerime äsja ostetud aku.
                 const vahetuseTulemus = await saadaAPI(
-                    '/api/demo/switch-battery',
+                    'cgi-bin/api.py/demo/switch-battery',
                     andmed
                 );
 
@@ -443,7 +443,7 @@ akud.forEach(aku => {
         if (aku.classList.contains('locked') || aku.classList.contains('selected')) return;
 
         try {
-            uuendaSeadistus(await saadaAPI('/api/demo/switch-battery', {
+            uuendaSeadistus(await saadaAPI('cgi-bin/api.py/demo/switch-battery', {
                 battery_id: aku.dataset.batteryId
             }));
         } catch (viga) {

@@ -1,4 +1,5 @@
 // Hüpikteated paremas alanurgas. Kõik kasutajale nähtavad vead kuvatakse siin.
+// Autor: Karl-Martin Lokk
 
 const TEATE_KESTUS = 4000;
 const SAAVUTUSE_KESTUS = 8000;

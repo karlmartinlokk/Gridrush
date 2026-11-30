@@ -1,5 +1,5 @@
 // Simulatsiooni, seadistuse ja statistika lehe ühine kood: parempoolne paneel (raha, kasum, aku) ja saavutuste teavitused.
-// Autor: Karl-Martin Lokk
+// Autorid: Karl-Martin Lokk, Mathias Mander
 
 async function loeAPI(aadress, veateade = 'Päring ebaõnnestus.') {
     const vastus = await fetch(aadress, { cache: 'no-store' });
@@ -223,7 +223,7 @@ function kuvaSeadistuseLaetus(s) {
 // Küsib serverilt mänguseisu ja uuendab kõiki paneele.
 async function laadiParemPaneel() {
     try {
-        const tulemus = await loeAPI('/api/demo/state');
+        const tulemus = await loeAPI('cgi-bin/api.py/demo/state');
         const seis = tulemus.active ? tulemus : null;
 
         kuvaParemPaneel(seis);
@@ -355,7 +355,7 @@ function kasitleSaavutusi(saavutused) {
 
 async function kontrolliSaavutusi() {
     try {
-        const andmed = await loeAPI('/api/stats?scope=all');
+        const andmed = await loeAPI('cgi-bin/api.py/stats?scope=all');
         kasitleSaavutusi(andmed.achievements);
     } catch {}
 }

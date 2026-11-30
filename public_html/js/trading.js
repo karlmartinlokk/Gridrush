@@ -1,5 +1,5 @@
 // Kauplemine. Raha ja aku muutusi arvutab Python.
-// Autorid: Mathias Mander, Karl-Martin Lokk
+// Autorid: Mathias Mander, Karl-Martin Lokk, Jaak Prommik
 
 let manguseis = null;
 let kuvatudSundmus = null;
@@ -269,7 +269,7 @@ async function kauplemiseAPI(aadress, andmed = {}) {
         // Pärast ostu või müüki sünkroonime graafiku serveri kellaga.
         // Nii kasutab graafik sama hinnapunkti, millega tehing tehti.
         if (
-            aadress === '/api/demo/trade' &&
+            aadress === 'cgi-bin/api.py/demo/trade' &&
             typeof window.synkroniseeriManguseis === 'function'
         ) {
             window.synkroniseeriManguseis(tulemus);
@@ -306,7 +306,7 @@ async function taastaKauplemine() {
     try {
         // Küsime olemasoleva mänguseisu ilma seda muutmata.
         const tulemus = await loeAPI(
-            '/api/demo/state',
+            'cgi-bin/api.py/demo/state',
             'Mänguseisu ei saanud taastada.'
         );
 
@@ -331,7 +331,7 @@ async function taastaKauplemine() {
 // Ostame või müüme valitud koguse elektrit.
 async function teeTehing(tegevus) {
     try {
-        const tulemus = await kauplemiseAPI('/api/demo/trade', {
+        const tulemus = await kauplemiseAPI('cgi-bin/api.py/demo/trade', {
             action: tegevus,
             quantity: kogus
         });
@@ -358,7 +358,7 @@ async function teeTehing(tegevus) {
 // Peatame ootel korralduse, juba täidetud osad jäävad kehtima.
 async function peataKorraldus() {
     try {
-        const tulemus = await kauplemiseAPI('/api/demo/cancel-order');
+        const tulemus = await kauplemiseAPI('cgi-bin/api.py/demo/cancel-order');
         teataKorraldusest(tulemus.message);
     } catch (viga) {
         teata(`Viga: ${viga.message}`);
@@ -446,7 +446,7 @@ window.kauplemine = {
 
     // Uue mängu päeva valib Python raskusastme järgi juhuslikult.
     alusta: (ainultPuudumisel = false, raskus) => kauplemiseAPI(
-        '/api/demo/start',
+        'cgi-bin/api.py/demo/start',
         { only_if_missing: ainultPuudumisel, difficulty: raskus }
     ),
 
@@ -532,19 +532,19 @@ kuvaHind: (hind, indeks) => {
 
 
     // Jätkame serveripõhist mängukella.
-    jatka: () => kauplemiseAPI('/api/demo/resume'),
+    jatka: () => kauplemiseAPI('cgi-bin/api.py/demo/resume'),
 
     // Paneme serveripõhise mängukella pausile.
-    peata: () => kauplemiseAPI('/api/demo/pause'),
+    peata: () => kauplemiseAPI('cgi-bin/api.py/demo/pause'),
 
     // Muudame serveris mängukiirust.
     muudaKiirust: speed => kauplemiseAPI(
-        '/api/demo/speed',
+        'cgi-bin/api.py/demo/speed',
         { speed }
     ),
 
     // Alustame järgmist päeva pärast eelmise päeva lõppu.
-    uusPaev: () => kauplemiseAPI('/api/demo/next-day'),
+    uusPaev: () => kauplemiseAPI('cgi-bin/api.py/demo/next-day'),
 
     // Kuvab mängijale teate.
     teata,

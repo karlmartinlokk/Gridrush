@@ -6,7 +6,7 @@
 
 Akude ja generaatorite mudelid tulevad failidest `gridrush/batteries.py` (`AKUD`, `EFEKTIIVSUS`) ja `gridrush/generators.py` (`GENERAATORID`); nende ostmist ja toodangut kirjeldab [akude ja generaatorite](09-akud-ja-generaatorid.md) peatükk. Mänguseisu hetkepildid salvestatakse `_salvesta_ajalugu()` kaudu SQLite'i ([statistika](10-statistika-ja-saavutused.md)).
 
-HTTP-kihi `tools/dev_server.py` ülesanne on leida mänguobjekt ja kutsuda selle meetodeid; brauser kasutab `public_html/js/trading.js` kaudu samu toiminguid.
+API kihi `gridrush/api.py` ülesanne on leida mänguobjekt ja kutsuda selle meetodeid; brauser kasutab `public_html/js/trading.js` kaudu samu toiminguid.
 
 ## 2. `Kauplemismang.__init__` algseadistus
 
@@ -121,7 +121,7 @@ Kui hilisem osatehing ebaõnnestub (nt raha ei jätku kõrgema hinna tõttu), ko
 
 ### 3.4 Tühistamine – `tuhista_korraldus()`
 
-`POST /api/demo/cancel-order` kustutab ootel korralduse ja tagastab seisu koos `message` väljaga `"Korraldus peatatud, <jääk> MWh jäi täitmata."`. Juba täidetud osatehinguid tagasi ei pöörata. Kui korraldust pole, visatakse `"Ootel korraldust pole."`.
+`POST cgi-bin/api.py/demo/cancel-order` kustutab ootel korralduse ja tagastab seisu koos `message` väljaga `"Korraldus peatatud, <jääk> MWh jäi täitmata."`. Juba täidetud osatehinguid tagasi ei pöörata. Kui korraldust pole, visatakse `"Ootel korraldust pole."`.
 
 Ootel korraldus blokeerib ka aku ostmise ja vahetamise: `osta_aku` ja `vaheta_aku` viskavad sel ajal `ManguViga`.
 
@@ -240,7 +240,7 @@ Seadmete meetodite reeglid on [akude ja generaatorite](09-akud-ja-generaatorid.m
 - Server kasutab tingimust `-0.000001` lubamaks väga väikesi ujukomaarvude ümardusvigu. See on tehniline tolerants, mitte krediidiliin.
 - Rahajääk ei lähe negatiivseks: juhusliku sündmuse rahakulu piiratakse nii, et jääk jääb vähemalt 0 (vt [11](11-juhuslikud-sundmused.md)).
 - Akus oleva energia väärtus on hetkehinna põhine; realiseeritud ja realiseerimata kasumit eraldi väljadena ei hoita.
-- Jooksev mänguseis (raha, energia, seadmed, kell) on serveri mälus. SQLite'i salvestatakse ainult statistika hetkepildid ja tehingud; serveri taaskäivitamine katkestab mängu.
+- Jooksev mänguseis (raha, energia, seadmed, kell) salvestatakse iga päringu järel faili `data/sessions.sqlite3`; statistika hetkepildid ja tehingud lähevad faili `data/gridrush.sqlite3`.
 
 ## 10. Võimalikud testid
 

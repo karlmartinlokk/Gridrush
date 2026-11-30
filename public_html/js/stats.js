@@ -1,5 +1,6 @@
-
-/** Gridrushi statistikalehe juhtimine. */
+// Statistika leht: mängu statistika, graafikud ja saavutused.
+// Autorid: Mathias Mander, Karl-Martin Lokk
+// Graafiku teek: Chart.js 4 (MIT-litsents), https://www.chartjs.org/
 
 let varaGraafik = null;
 let kasumiGraafik = null;
@@ -555,7 +556,7 @@ async function laadiStatistika() {
     try {
 
         const andmed = await loeAPI(
-            `/api/stats?scope=${scope}`,
+            `cgi-bin/api.py/stats?scope=${scope}`,
             "Statistika laadimine ebaõnnestus."
         );
 

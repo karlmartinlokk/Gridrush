@@ -158,6 +158,15 @@ class Kauplemismang:
         self.tegelik_manguaeg = 0.0
         self.paeva_algvaartus = self.algsumma
 
+    def __getstate__(self):
+        seis = self.__dict__.copy()
+        del seis["lukk"]
+        return seis
+
+    def __setstate__(self, seis):
+        self.__dict__.update(seis)
+        self.lukk = Lock()
+
 
     def _salvesta_ajalugu(self, tehing=None, tipp=None):
         """Salvestab mänguseisu ja vajadusel tehingu."""
@@ -416,7 +425,7 @@ class Kauplemismang:
         if not self.kaib:
             return
 
-        praegu = time.monotonic()
+        praegu = time.time()
         eelmine_indeks = self.indeks
 
         if self.viimane_kell is not None:
@@ -924,7 +933,7 @@ class Kauplemismang:
                 )
 
             if not self.kaib:
-                self.viimane_kell = time.monotonic()
+                self.viimane_kell = time.time()
                 self.kaib = True
 
             return self._seis()

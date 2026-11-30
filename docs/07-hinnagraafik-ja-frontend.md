@@ -74,7 +74,7 @@ Laadimise etapid:
 1. Välditakse samaaegset laadimist (`laadimine`).
 2. `paringuNumber` abil märgitakse aktiivne päringuversioon ja hinnasildile kirjutatakse `Laen hindu...`.
 3. Eelmine Chart.js instants hävitatakse (`chart.destroy()`) ning `hinnad`, `hetkeIndeks`, `avaldatudIndeks`, `avamiseKaader`, `nahtudIndeksid` ja `graafikuPaev` lähtestatakse.
-4. Kutsutakse `kysiNahtavadHinnad()`, mis loeb `/api/demo/prices` vastuse.
+4. Kutsutakse `kysiNahtavadHinnad()`, mis loeb `cgi-bin/api.py/demo/prices` vastuse.
 5. Kontrollitakse, et serveri vastuse kuupäev on `paev` (muidu viga `Serveri mängupäev ei vasta oodatud kuupäevale.`).
 6. Uue `Chart` objekti X-telje sildid koostatakse ajatemplite põhjal; Y-andmed sisaldavad üksnes avanenud hindu.
 7. `kuvaSeis()` uuendab graafikut ja nähtavat statistikat.
@@ -85,7 +85,7 @@ Laadimise etapid:
 Päring tehakse `global.js` abifunktsiooniga:
 
 ```javascript
-loeAPI('/api/demo/prices', 'Hindu ei saanud laadida.')
+loeAPI('cgi-bin/api.py/demo/prices', 'Hindu ei saanud laadida.')
 // loeAPI: fetch(aadress, { cache: 'no-store' }); vea korral visatakse serveri `error`
 ```
 
@@ -170,17 +170,17 @@ Need on kasutajaliidese kontrollid – server kontrollib reegleid samuti.
 
 ### `kauplemiseAPI(aadress, andmed = {})`
 
-Saadab `saadaAPI` (`global.js`) kaudu JSON POST-päringu, keelab paralleelsed toimingud `paringKaib` kaudu, suurendab `toiminguNumber`-it ning salvestab serveri kinnitatud mänguseisu `manguseis` muutujasse. Kui tegemist oli `/api/demo/trade` päringuga, kutsub see `window.synkroniseeriManguseis(tulemus)`, et graafik saaks hinnaperioodi serveriga kooskõlla viia. Kui vastuses on `achievements` (tehing ja päevavahetus), antakse need `kasitleSaavutusi()`-le. `finally` taastab kasutajaliidese nupud sõltumata päringu tulemusest.
+Saadab `saadaAPI` (`global.js`) kaudu JSON POST-päringu, keelab paralleelsed toimingud `paringKaib` kaudu, suurendab `toiminguNumber`-it ning salvestab serveri kinnitatud mänguseisu `manguseis` muutujasse. Kui tegemist oli `cgi-bin/api.py/demo/trade` päringuga, kutsub see `window.synkroniseeriManguseis(tulemus)`, et graafik saaks hinnaperioodi serveriga kooskõlla viia. Kui vastuses on `achievements` (tehing ja päevavahetus), antakse need `kasitleSaavutusi()`-le. `finally` taastab kasutajaliidese nupud sõltumata päringu tulemusest.
 
 ### `taastaKauplemine()`
 
-Saadab `GET /api/demo/state`, et taastada serveris olev mänguseis. Seda kasutatakse lehe avamisel ja päeva lõpu kinnitamisel, mitte iga hinnapunkti juures. Kui server vastab `active: false`, muudetakse kohalik `manguseis = null`. Seega ei kasutata brauseri varasemat infot mängu autoriteetse seisuna. Ka selle vastuse `order_notice` kuvatakse (`teataKorraldusest()`).
+Saadab `GET cgi-bin/api.py/demo/state`, et taastada serveris olev mänguseis. Seda kasutatakse lehe avamisel ja päeva lõpu kinnitamisel, mitte iga hinnapunkti juures. Kui server vastab `active: false`, muudetakse kohalik `manguseis = null`. Seega ei kasutata brauseri varasemat infot mängu autoriteetse seisuna. Ka selle vastuse `order_notice` kuvatakse (`teataKorraldusest()`).
 
 ### `teeTehing(tegevus)` ja `peataKorraldus()`
 
-`teeTehing` saadab `/api/demo/trade` päringuga tegevuse (`buy` või `sell`) ning koguse `quantity` väljana. Server loob korralduse, täidab kohe aku võimsusega lubatud osa ja jätab ülejäänu ootele ([kauplemisloogika](05-kauplemisloogika.md)). Kui korraldus täitus kohe, kuvatakse serveri `message` hüpikteatena ja näidatakse 800 ms aku animatsiooni. Kui osa jäi ootele, `message`-it ei näidata: selle asemel näitab elav korralduse teade täitumise edenemist (jaotis 12). Vea korral tuleb hüpikteade `Viga: …`.
+`teeTehing` saadab `cgi-bin/api.py/demo/trade` päringuga tegevuse (`buy` või `sell`) ning koguse `quantity` väljana. Server loob korralduse, täidab kohe aku võimsusega lubatud osa ja jätab ülejäänu ootele ([kauplemisloogika](05-kauplemisloogika.md)). Kui korraldus täitus kohe, kuvatakse serveri `message` hüpikteatena ja näidatakse 800 ms aku animatsiooni. Kui osa jäi ootele, `message`-it ei näidata: selle asemel näitab elav korralduse teade täitumise edenemist (jaotis 12). Vea korral tuleb hüpikteade `Viga: …`.
 
-`nupuVajutus(tegevus)` otsustab, kas nupp teeb uue tehingu või peatab sama suuna ootel korralduse. `peataKorraldus()` saadab `POST /api/demo/cancel-order`; juba täidetud osad jäävad kehtima ja vastuse `message` kuvatakse `teataKorraldusest()` kaudu.
+`nupuVajutus(tegevus)` otsustab, kas nupp teeb uue tehingu või peatab sama suuna ootel korralduse. `peataKorraldus()` saadab `POST cgi-bin/api.py/demo/cancel-order`; juba täidetud osad jäävad kehtima ja vastuse `message` kuvatakse `teataKorraldusest()` kaudu.
 
 ### Koguse valimine ja summa eelvaade
 
@@ -194,7 +194,7 @@ See objekt võimaldab `chart.js`-il kauplemisloogikat välja kutsuda, ilma et vi
 |---|---|
 | `aktiivne`, `toimetab`, `toiminguNumber`, `seis` | Kas mäng on olemas, kas toiming on pooleli, toimingute loendur ja viimane seis |
 | `taasta` | `taastaKauplemine()` |
-| `alusta(ainultPuudumisel, raskus)` | `POST /api/demo/start` väljadega `only_if_missing` ja `difficulty` (`kerge`, `keskmine` või `raske`); kuupäeva ei saadeta |
+| `alusta(ainultPuudumisel, raskus)` | `POST cgi-bin/api.py/demo/start` väljadega `only_if_missing` ja `difficulty` (`kerge`, `keskmine` või `raske`); kuupäeva ei saadeta |
 | `jatka`, `peata`, `muudaKiirust`, `uusPaev` | `/resume`, `/pause`, `/speed`, `/next-day` |
 | `uuendaSeis(seis, toiming)` | Hinnavastuse seisu rakendamine; tagastab `false`, kui seis on vananenud |
 | `kuvaHind(hind, indeks)` | Kuvatava vara ja kasumi arvutamine nähtava hinnaga |
@@ -225,7 +225,7 @@ See objekt võimaldab `chart.js`-il kauplemisloogikat välja kutsuda, ilma et vi
 
 Tootva allika rida saab klassi `producing` (juhtme ja ikooni animatsioon), tuuliku rootori kiirus (`data-speed` `slow`/`medium`/`fast`) sõltub hetkevõimsuse osakaalust nimivõimsusest ning pausil (`!running`) saab kast klassi `paused`. Kui mängijal pole ühtegi generaatorit, saab `.ri-setup` klassi `empty`: päikese ja tuule read tumendatakse ning nende peal keskel on poe vihje `.ri-setup-hint` (kokkuvõtte read jäävad nähtavale). Esimese generaatori ostmisel klass eemaldatakse ja tuleb tavaline vaade. Toodangu arvutus: [akud ja generaatorid](09-akud-ja-generaatorid.md).
 
-Simulatsiooni lehel uuendab paneeli `trading.js` iga `kuvaKauplemine()` kutsega. Teistel lehtedel (`window.kauplemine` puudub) loeb `laadiParemPaneel()` seisu `GET /api/demo/state` kaudu ja kordab seda iga 5 sekundi järel, kui mäng lehe avamisel käis; sama funktsioon uuendab ka `#day-count` (`kuvaPaevadeLoendur`) ja Töölaua akutulpa. `kasitleSaavutusi()` näitab uute saavutuste hüpikteateid (vt [statistika ja saavutused](10-statistika-ja-saavutused.md)).
+Simulatsiooni lehel uuendab paneeli `trading.js` iga `kuvaKauplemine()` kutsega. Teistel lehtedel (`window.kauplemine` puudub) loeb `laadiParemPaneel()` seisu `GET cgi-bin/api.py/demo/state` kaudu ja kordab seda iga 5 sekundi järel, kui mäng lehe avamisel käis; sama funktsioon uuendab ka `#day-count` (`kuvaPaevadeLoendur`) ja Töölaua akutulpa. `kasitleSaavutusi()` näitab uute saavutuste hüpikteateid (vt [statistika ja saavutused](10-statistika-ja-saavutused.md)).
 
 ## 12. Hüpikteated – `popup.js`
 
@@ -251,11 +251,11 @@ Kuvatavad teated on seega tehingu- ja korraldusteated ning veateated (`Viga: …
 - **Esimese päeva alguse kate**: pärast „Alusta mängu“ loob server mängu ja graafik laaditakse, kuid mängukell ei käivitu. Graafiku peale tuleb päeva lõpu kattega sarnane nupp `#day-start-overlay` („Vajuta siia, et alustada oma esimest päeva börsil“). Katte ajal märgib `naitaAlguseKatet(true)` lehe pealkirja, graafiku päise, ostu-müügi paneeli, sündmuste kasti ja parempoolse paneeli `inert`-iks: neid ei saa klõpsata ega klaviatuuriga fookusesse viia ja CSS-reegel `main [inert]` tumendab need. Katte vajutamine kutsub `alustaGraafik()`, mis käivitab kella `jatka()` kaudu ja eemaldab katte koos tumendusega. Kate tuleb ka lehe avamisel tagasi, kui taastatud mäng on 1. päeva indeksil 0.
 - **Play** ilma aktiivse mänguta pärast raskusastme valimist kutsub `alusta(false, raskus)` (päeva valib server raskusastme järgi), laeb graafiku, käivitab kella `jatka()` kaudu ja ajastab `kaivitaTaimer()`. Aktiivse mängu puhul jätkab Play pausilt.
 - **Päeva lõpp**: kui `paevLabi` on tõene, on Play/Pause keelatud ja edasi saab ainult nupuga "Järgmine päev" (`alustaUutPaeva()`). See kutsub `uusPaev()`, laeb uue päeva graafiku ja käivitab kella. Kui päev vahetus serveris, kuid graafiku laadimine ebaõnnestus, ei vii uus katse serverit veel ühte päeva edasi (kontroll `seis.date === graafikuPaev`).
-- `pagehide`: peatatakse kohalik taimer, kella kinnitus märgitakse seisvaks ning käiva mängu korral püütakse `navigator.sendBeacon` abil saata `/api/demo/pause`. Selle päringu kohalejõudmine pole garanteeritud.
+- `pagehide`: peatatakse kohalik taimer, kella kinnitus märgitakse seisvaks ning käiva mängu korral püütakse `navigator.sendBeacon` abil saata `cgi-bin/api.py/demo/pause`. Selle päringu kohalejõudmine pole garanteeritud.
 - `pageshow` koos `event.persisted = true`: brauseri Back/Forward Cache'ist naasmisel taastatakse seis serverist uuesti (`alustaGraafik({ automaatne: true })`).
 
 ## 14. Piirangud
 
-Veebiliides ei ole turvapiir: DevToolsis saab JavaScripti muuta, kuid serveri raha, aku, hinnaperioodi ja lubatud hindade kontroll jääb serveri ülesandeks. Graafik sõltub CDN-ist laetavast Chart.js teegist; ilma selleta ei looda graafikuobjekti. Reset on lõppkasutajale olemas info lehel: `info.js` küsib kinnitust ja saadab `POST /api/demo/reset`, mis eemaldab mängu serveri mälust; mängijaküpsis jääb alles ja uus mäng algab simulatsiooni lehel Play vajutamisel.
+Veebiliides ei ole turvapiir: DevToolsis saab JavaScripti muuta, kuid serveri raha, aku, hinnaperioodi ja lubatud hindade kontroll jääb serveri ülesandeks. Graafik sõltub CDN-ist laetavast Chart.js teegist; ilma selleta ei looda graafikuobjekti. Reset on lõppkasutajale olemas info lehel: `info.js` küsib kinnitust ja saadab `POST cgi-bin/api.py/demo/reset`, mis eemaldab mängu serveri mälust; mängijaküpsis jääb alles ja uus mäng algab simulatsiooni lehel Play vajutamisel.
 
 Seotud: [mängukell](06-serveripohine-mangukell.md), [server](04-server-ja-manguseansid.md), [kauplemisloogika](05-kauplemisloogika.md), [anti-cheat](08-anti-cheat.md), [akud ja generaatorid](09-akud-ja-generaatorid.md), [statistika ja saavutused](10-statistika-ja-saavutused.md).

@@ -1,3 +1,6 @@
+// Info leht: mängu lähtestamine.
+// Autor: Karl-Martin Lokk
+
 const resetNupp = document.getElementById('reset');
 
 // Lõpetab serveris praeguse mängu. Mängijaküpsis jääb alles,
@@ -11,7 +14,7 @@ async function lahtestaMang() {
 
     resetNupp.disabled = true;
     try {
-        const vastus = await fetch('/api/demo/reset', {
+        const vastus = await fetch('cgi-bin/api.py/demo/reset', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: '{}'

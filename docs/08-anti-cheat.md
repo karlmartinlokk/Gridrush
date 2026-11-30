@@ -55,11 +55,11 @@ Tagastuse üldkuju:
 
 **Näide on lühendatud ja arvväärtused näitlikud.** Tegelik loend sisaldab 96 elementi. Ajatemplid on teada kogu päeva kohta, kuid väärtus `price` jääb tulevikus `null`-iks. Kui `index = 10`, võivad indeksid 0–10 sisaldada arvu ja indeksid 11–95 peavad jääma `null`-iks.
 
-Väli `state` on sama `_seis()` sõnastik, mille tagastab ka `GET /api/demo/state`. Ka see ei sisalda tulevasi hindu: `price` ja `timestamp` on praeguse indeksi omad, `trade_points` ja `generator_last_sale` puudutavad juba alanud või möödunud perioode ning `generator_output_MW` arvutatakse praeguse perioodi ajatempli järgi. `battery_models` ja `generator_models` on staatilised poe andmed. Uute väljade lisamisel `_seis()`-i tuleb seda reeglit järgida, sest seis jõuab brauserisse iga hinnapäringuga.
+Väli `state` on sama `_seis()` sõnastik, mille tagastab ka `GET cgi-bin/api.py/demo/state`. Ka see ei sisalda tulevasi hindu: `price` ja `timestamp` on praeguse indeksi omad, `trade_points` ja `generator_last_sale` puudutavad juba alanud või möödunud perioode ning `generator_output_MW` arvutatakse praeguse perioodi ajatempli järgi. `battery_models` ja `generator_models` on staatilised poe andmed. Uute väljade lisamisel `_seis()`-i tuleb seda reeglit järgida, sest seis jõuab brauserisse iga hinnapäringuga.
 
-## 4. API käitumine – `GET /api/demo/prices`
+## 4. API käitumine – `GET cgi-bin/api.py/demo/prices`
 
-Serveri `tools/dev_server.py` teeb järgmised sammud:
+API (`gridrush/api.py`) teeb järgmised sammud:
 
 1. Loeb brauseri `gridrush_session` küpsise ja leiab vastava mängu.
 2. Kui seanssi ei leitud, tagastab **HTTP 403** veateatega `Mäng pole alustatud.`.
@@ -71,7 +71,7 @@ See tähendab, et järjestikused kiired `GET`-päringud ei muuda mänguindeksit 
 
 ## 5. Vana API eemaldamine
 
-Varasem `public_html/cgi-bin/get_prices.py` võimaldas saada kogu valitud päeva hinnaloendi. See fail on praegusest hoidlast eemaldatud ja `dev_server.py` ei suuna enam selle aadressi eraldi hinnapäringuna. Kohaliku serveri staatiliste failide teeninduselt saab vana aadress nüüd **404**, mitte eelneva ajutise blokeerimislahenduse **403**.
+Varasem `public_html/cgi-bin/get_prices.py` võimaldas saada kogu valitud päeva hinnaloendi. See fail on hoidlast eemaldatud; praegu on `cgi-bin` kaustas ainult `api.py`, mis väljastab hindu ainult mängukella järgi.
 
 Oluline on, et teine avalik teekond ei hakkaks sama andmestikku uuesti väljastama. Uute API-de lisamisel tuleb kontrollida, et ükski mängu jaoks kasutatav endpoint ei tagastaks tulevase perioodi hinda enne õigel ajal avaldamist.
 
@@ -103,9 +103,9 @@ Sama põhimõte kehtib teistel mängu muutvatel teekondadel:
 
 | Teekond | Brauser saadab | Server otsustab |
 |---|---|---|
-| `/api/demo/cancel-order` | – | Kui suur kogus jäi täitmata |
-| `/api/demo/buy-battery`, `/api/demo/switch-battery` | `battery_id` | Hind ja omadused `AKUD` tabelist; ostul raha piisavus, vahetusel kas energia mahub uude akusse ja et korraldus pole ootel |
-| `/api/demo/buy-generator` | `generator_id` | Hind `GENERAATORID` tabelist, esimene tootmisperiood (`indeks + 1`, päeva alguses 0) |
+| `cgi-bin/api.py/demo/cancel-order` | – | Kui suur kogus jäi täitmata |
+| `cgi-bin/api.py/demo/buy-battery`, `cgi-bin/api.py/demo/switch-battery` | `battery_id` | Hind ja omadused `AKUD` tabelist; ostul raha piisavus, vahetusel kas energia mahub uude akusse ja et korraldus pole ootel |
+| `cgi-bin/api.py/demo/buy-generator` | `generator_id` | Hind `GENERAATORID` tabelist, esimene tootmisperiood (`indeks + 1`, päeva alguses 0) |
 | automaatne generaatorite müük | – | Toodang ja müügihind lõppenud perioodide eest (`_arvesta_generaatorite_myyk`) |
 
 Vara väärtuse ja kasumiprotsendi arvutab samuti server; brauseri `kuvaHind` teeb nendest ainult kuvamiseks koopia nähtava hinnaga (vt [akud ja generaatorid](09-akud-ja-generaatorid.md)).
@@ -114,12 +114,12 @@ Vara väärtuse ja kasumiprotsendi arvutab samuti server; brauseri `kuvaHind` te
 
 | Ründevõte või olukord | Praeguse lahenduse mõju |
 |---|---|
-| DevTools Network → vaata `/api/demo/prices` | Tulevased väärtused on `null` |
-| Korda `/api/demo/prices` päringut tuhat korda | Indeks sõltub serveri ajast, mitte päringute arvust |
-| Muuda brauseri arvuti kellaaega | Serveri monotonic-kella arvutus sellest ei sõltu |
+| DevTools Network → vaata `cgi-bin/api.py/demo/prices` | Tulevased väärtused on `null` |
+| Korda `cgi-bin/api.py/demo/prices` päringut tuhat korda | Indeks sõltub serveri ajast, mitte päringute arvust |
+| Muuda brauseri arvuti kellaaega | Serveri kella arvutus sellest ei sõltu |
 | Muuda brauseris näidatavat hinda | Server arvutab tehingu hinna ise |
 | Päringu parameetrina saada tulevane indeks | API ei kasuta sellist parameetrit |
-| Saada `/api/demo/start` päringus soovitud `date` | Välja ei arvestata, päeva valib server |
+| Saada `cgi-bin/api.py/demo/start` päringus soovitud `date` | Välja ei arvestata, päeva valib server |
 | Otsi sama ajaloolist hinda välisest allikast | **Ei ole takistatud** |
 | Mängi päev 5× kiirusega läbi, tee Reset ja alusta uuesti | **Ei ole takistatud**, kuid uus päev valitakse juhuslikult raskusastme amplituudivahemikust (kolmandik kuni 60% kõigist päevadest) ega pruugi korduda |
 | Ava teises brauseris uus seanss | **Ei ole takistatud**; ka seal valib päeva server |
@@ -132,30 +132,26 @@ Eleringi hinnad on ajaloolised avalikud andmed. Kui mängija teab päeva, võib 
 
 ### Kuupäevavalik ja Reset
 
-Käsitsi kuupäevavalik (arendusfunktsioon) on eemaldatud nii veebiliidesest kui ka serverist: `/api/demo/start` ei arvesta päringu `date` välja ning mängupäeva valib alati server (`alusta()` → `vali_paev()`); brauser saab valida ainult raskusastme. Reset on info lehel endiselt olemas: `POST /api/demo/reset` peatab mängu ja eemaldab selle serveri mälust, mängijaküpsis ja varasem statistika jäävad alles. Reset'i lõplik käitumine otsustatakse hiljem.
+Käsitsi kuupäevavalik (arendusfunktsioon) on eemaldatud nii veebiliidesest kui ka serverist: `cgi-bin/api.py/demo/start` ei arvesta päringu `date` välja ning mängupäeva valib alati server (`alusta()` → `vali_paev()`); brauser saab valida ainult raskusastme. Reset on info lehel endiselt olemas: `POST cgi-bin/api.py/demo/reset` peatab mängu ja eemaldab selle serveri mälust, mängijaküpsis ja varasem statistika jäävad alles. Reset'i lõplik käitumine otsustatakse hiljem.
 
 ### Eraldi seansid ja suurem kiirus
 
 Kasutaja võib ühes seansis mängida päeva kiiremini või kasutada mitut seanssi. Selle vältimine eeldaks eraldi võistlusreegleid: sama päevaga korduvmängu piiranguid, kasutaja identiteeti või serveri poolt ühtselt määratud vooru. Need ei kuulu käesoleva anti-cheat teostuse hulka.
 
-### Kohaliku serveri mälupõhine olek
-
-Seansid ja mängukell ei ole püsivalt salvestatud. Avalik tootmiskeskkond vajab kestvat serveriprotsessi või sobivat püsisalvestuse lahendust; staatiline HTML ja üksikute CGI päringute protsessid ei taga sama mälus hoitavat mänguolekut.
-
 ## 10. Soovituslikud testjuhtumid
 
-1. **Uus seanss:** alusta mängu, küsi `/api/demo/prices`; kinnita `index=0`, esimene hind on arv ja ülejäänud 95 on `null`.
+1. **Uus seanss:** alusta mängu, küsi `cgi-bin/api.py/demo/prices`; kinnita `index=0`, esimene hind on arv ja ülejäänud 95 on `null`.
 2. **Aja möödumine:** oota ühe mänguperioodi jagu, küsi uuesti; kontrolli, et nähtav indeks kasvab ja lubatud hinnad avanevad.
 3. **Kiirpäringud:** saada mitu päringut järjest; kontrolli, et uus hind ei avane enne serveri aega.
 4. **Paus:** pane mäng pausile; oota; kontrolli, et `index` ei kasva.
 5. **Kiiruse muutmine:** proovi 0.5×, 1×, 2× ja 5× ning kontrolli, et avamine järgib serveri uut aega.
 6. **Kauplemine:** tee tehing vahetult hinnaperioodi üleminekul; kinnita, et serveri tagastatud `price` on see, millega konto muutus arvutati.
-7. **Puuduv seanss:** ava `/api/demo/prices` ilma küpsiseta; oota 403.
-8. **Vana API:** ava `/cgi-bin/get_prices.py?date=2025-10-02`; kontrolli, et see ei anna tervet hinnajada.
+7. **Puuduv seanss:** ava `cgi-bin/api.py/demo/prices` ilma küpsiseta; oota 403.
+8. **Vana API:** ava `cgi-bin/get_prices.py?date=2025-10-02`; kontrolli, et vastus on 404.
 9. **Reset / uus päev:** kontrolli, et graafik ei jäta vana mängu tulevasi hindu mällu ja uus päev alustab avatud hinnaga.
 10. **Võrguviga:** katkesta korraks hinnapäring; kontrolli, et brauser proovib järgmise perioodi alguses uuesti ja graafik jõuab serveri indeksile järele.
-11. **Kuupäeva sundimine:** saada `POST /api/demo/start` kehaga `{"date": "2025-10-02"}`; kontrolli, et vastuse `date` on serveri valitud päev, mitte tingimata saadetud kuupäev.
-12. **Seisu leke:** kontrolli `/api/demo/prices` vastuse `state` välja ja `/api/demo/state` vastust; kumbki ei tohi sisaldada praegusest indeksist hilisemaid hindu.
+11. **Kuupäeva sundimine:** saada `POST cgi-bin/api.py/demo/start` kehaga `{"date": "2025-10-02"}`; kontrolli, et vastuse `date` on serveri valitud päev, mitte tingimata saadetud kuupäev.
+12. **Seisu leke:** kontrolli `cgi-bin/api.py/demo/prices` vastuse `state` välja ja `cgi-bin/api.py/demo/state` vastust; kumbki ei tohi sisaldada praegusest indeksist hilisemaid hindu.
 13. **Ootel korraldus:** anna aku perioodimahust suurem ostukorraldus; kontrolli, et iga osa `cash_change` vastab selle perioodi hinnale, mil osa täideti.
 
 ## 11. Kokkuvõte

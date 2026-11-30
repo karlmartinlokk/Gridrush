@@ -23,25 +23,53 @@ Plaanis otsustatud normid on üle vaadatud ja meile jätkuvalt tähtsad, otsusta
 
 ### Tehisintellekti kasutamine
 
-Tehisintellekti on projektis kasutatud vastutustundlikult. Kõige enam tuimaks tööks, nagu kommentaaride ja dokumentatsiooni kirjutamine, komplekssemate disainide-animatsioonide realiseerimine SVG kujul ning koodi vorminduse ühtlustamine, kuid tehisintellekti abi on kasutatud ka näiteks koodi ülevaatusel ja äärejuhtude leidmisel.
+Tehisintellekti on projektis kasutatud vastutustundlikult. Kõige enam tuimaks tööks, nagu kommentaaride ja dokumentatsiooni kirjutamine, komplekssemate disainide-animatsioonide realiseerimine SVG kujul, mängu masstestimine (just edenemise või n-ö *progress*i kiiruse katsetamiseks) ning koodi vorminduse ühtlustamine, kuid tehisintellekti abi on kasutatud ka näiteks koodi ülevaatusel, äärejuhtude leidmisel ning *deploy*-skripti kokku panemisel.
 
 ### Käivitamine oma arvutis
 
 Enne käskluste läbiviimist on soovitatud luua virtuaalkeskkond (virtual environment) ja see tööle panna.
 
 1. Paigalda sõltuvused:
-```
+   ```
    pip install -r requirements.txt
-```
+   ```
 2. Et arenduses mängu testida, tuleb esmalt andmed andmebaasi laadida järgneva käsuga (pane tähele, et sellega võib võtta päris kaua, aga testimiseks piisab ka, kui lased ainult paar esimest päeva andmebaasi panna; kiirema valiku `python -m tools.sync_prices` kirjeldus on [dokumentatsioonis](docs/README.md)):
-```
+   ```
    python -m tools.sync_prices backfill
-```
+   ```
 3. Käivita lokaalne testserver:
-```
+   ```
    python -m tools.dev_server
-```
+   ```
 4. Ava veebibrauseris `http://127.0.0.1:8000/index.html`
+
+### Veebilehe ülespanek TÜ serveris
+
+Pythoni backendiga leht peab olema ülikooli serveris `first.cs.ut.ee`, kus Apache käivitab API skripti `public_html/cgi-bin/api.py` CGI-na. Repositoorium ise (Pythoni moodulid ja andmebaas) jääb kodukausta ning veebi kopeeritakse ainult `public_html` sisu.
+
+1. Ühenda TÜ võrku otse või VPN-i kaudu ja logi sisse:
+   ```
+   ssh <kasutaja>@first.cs.ut.ee
+   ```
+2. Klooni repositoorium kodukausta ja paigalda leht:
+   ```
+   git clone https://github.com/karlmartinlokk/Gridrush.git ~/Gridrush
+   bash ~/Gridrush/tools/deploy.sh
+   ```
+   Skript loob virtuaalkeskkonna `~/Gridrush/.venv`, kopeerib `public_html` sisu kausta `~/public_html`, paneb CGI-skripti esimesele reale virtuaalkeskkonna Pythoni ja annab skriptile käivitusõiguse.
+
+3. Lisa elektrihinnad. Hindade laadimine serverisse võtab veidi aega (umbes 1 päev sekundis, päevi on umbes aastajagu) ning saab teostada järgneva käsuga:
+   ```
+   cd ~/Gridrush && .venv/bin/python3 -m tools.sync_prices backfill
+   ```
+   Ühekordsest hindade laadimisest serverisse piisab, et kõik kasutajad saaksid kasutada neid andmeid.
+4. Ava veebibrauseris `https://first.cs.ut.ee/~<kasutaja>/index.html`
+
+Hiljem uuendamiseks piisab ka käsust `cd ~/Gridrush && git pull && bash tools/deploy.sh`.
+
+### Valideerimise kohta
+
+W3C CSS-validaator näitab failides `interface.css`, `setup.css` ja `stats.css` vigu, kuid need on "väärpositiivsed", sest validaator lihtsalt ei tunne veel osi uuemaid ja veebibrauserites toetatud CSS-i võimalusi. Reaalsuses on kood vigadeta.
 
 ### Dokumentatsioon
 

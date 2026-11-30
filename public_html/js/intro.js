@@ -1,3 +1,6 @@
+// Esmakülastuse tutvustus: sammud ja raskusastme valik.
+// Autor: Karl-Martin Lokk
+
 const introDialoog = document.getElementById('intro-dialog');
 const introSammud = introDialoog.querySelectorAll('.intro-step');
 const introPunktid = introDialoog.querySelectorAll('.intro-dots span');

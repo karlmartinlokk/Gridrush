@@ -9,7 +9,7 @@ Mängija saab teenitud raha eest osta suuremaid akusid ning päikeseparke ja tuu
 | `gridrush/batteries.py` | Akumudelid `AKUD` ja müügi kasutegur `EFEKTIIVSUS` |
 | `gridrush/generators.py` | Generaatorimudelid `GENERAATORID`, `tootmistegur()`, `perioodi_toodang()` |
 | `gridrush/game.py` | `osta_aku()`, `vaheta_aku()`, `osta_generaator()`, `_arvesta_generaatorite_myyk()`, `_generaatorite_voimsus()`, `_seadmete_vaartus()`, `_arvesta_seadme_ost()` |
-| `tools/dev_server.py` | Endpointid `/api/demo/buy-battery`, `/api/demo/switch-battery`, `/api/demo/buy-generator` |
+| `gridrush/api.py` | Endpointid `cgi-bin/api.py/demo/buy-battery`, `cgi-bin/api.py/demo/switch-battery`, `cgi-bin/api.py/demo/buy-generator` |
 | `public_html/setup.html`, `js/setup.js` | Töölaua leht: pood ja mängija seadmete vaade |
 | `public_html/js/global.js` | Parema paneeli „Taristu“ kast (`kuvaTaristu`) kõigil kolmel mängulehel |
 
@@ -216,7 +216,7 @@ Näide: mängijal on 30 000 € ja ta ostab Storage aku (22 500 €). Raha vähe
 
 ## 10. Mänguseisu väljad
 
-`_seis()` lisab akude ja generaatorite kohta järgmised väljad. Need tulevad `/api/demo/state`, `/api/demo/prices` (`state` all) ja kõigi mängu POST-toimingute vastustes (välja arvatud `/api/demo/reset`, mis tagastab `{"active": false}`).
+`_seis()` lisab akude ja generaatorite kohta järgmised väljad. Need tulevad `cgi-bin/api.py/demo/state`, `cgi-bin/api.py/demo/prices` (`state` all) ja kõigi mängu POST-toimingute vastustes (välja arvatud `cgi-bin/api.py/demo/reset`, mis tagastab `{"active": false}`).
 
 | Võti | Tüüp | Selgitus |
 |---|---|---|
@@ -246,9 +246,9 @@ Kõik kolm on POST-päringud JSON-kehaga. Need nõuavad olemasolevat mänguseans
 
 | Endpoint | Keha | Kutsutav meetod | Vastus |
 |---|---|---|---|
-| `/api/demo/buy-battery` | `{"battery_id": "basic"}` | `osta_aku()`, seejärel `seis()` | Mänguseis |
-| `/api/demo/switch-battery` | `{"battery_id": "basic"}` | `vaheta_aku()`, seejärel `seis()` | Mänguseis |
-| `/api/demo/buy-generator` | `{"generator_id": "solar_1"}` | `osta_generaator()` | Mänguseis |
+| `cgi-bin/api.py/demo/buy-battery` | `{"battery_id": "basic"}` | `osta_aku()`, seejärel `seis()` | Mänguseis |
+| `cgi-bin/api.py/demo/switch-battery` | `{"battery_id": "basic"}` | `vaheta_aku()`, seejärel `seis()` | Mänguseis |
+| `cgi-bin/api.py/demo/buy-generator` | `{"generator_id": "solar_1"}` | `osta_generaator()` | Mänguseis |
 
 Edukas vastus on `200` ja sisaldab täielikku mänguseisu. Näide (väärtused on näitlikud): päeva alguses 3750,40 €-ga mängija ostis `solar_1`, mistõttu `day_start_value` vähenes 500 € võrra. Päeva esimene periood algab keskööl, seega päikesepark veel ei tooda:
 
@@ -287,10 +287,10 @@ Kui mängu pole alustatud, jäävad kõik nupud roheliseks, sest rahajääki pol
 
 **Ostmine.** Ostunupu klõps:
 
-- generaatori puhul saadab `/api/demo/buy-generator` päringu;
-- aku puhul saadab `/api/demo/buy-battery` ja kohe seejärel `/api/demo/switch-battery`, nii et äsja ostetud aku võetakse kohe kasutusele.
+- generaatori puhul saadab `cgi-bin/api.py/demo/buy-generator` päringu;
+- aku puhul saadab `cgi-bin/api.py/demo/buy-battery` ja kohe seejärel `cgi-bin/api.py/demo/switch-battery`, nii et äsja ostetud aku võetakse kohe kasutusele.
 
-Nupp on päringu ajaks keelatud. Vea korral näidatakse hüpikteade „Ost ei õnnestunud: …“ (`naitaTeadet`, vt [veebiliides](07-hinnagraafik-ja-frontend.md)). Juba omatud, kuid valimata aku kaardil klõps saadab ainult `/api/demo/switch-battery` päringu; selle vea korral tuleb hüpikteade „Viga: …“.
+Nupp on päringu ajaks keelatud. Vea korral näidatakse hüpikteade „Ost ei õnnestunud: …“ (`naitaTeadet`, vt [veebiliides](07-hinnagraafik-ja-frontend.md)). Juba omatud, kuid valimata aku kaardil klõps saadab ainult `cgi-bin/api.py/demo/switch-battery` päringu; selle vea korral tuleb hüpikteade „Viga: …“.
 
 **Seadistuse vaade.** `uuendaSeadistus(tulemus)` uuendab pärast iga vastust:
 
@@ -300,7 +300,7 @@ Nupp on päringu ajaks keelatud. Vea korral näidatakse hüpikteade „Ost ei õ
 - `kuvaOmatudGeneraatorid()`: eemaldab ostetud generaatorite kaartidelt klassi `locked`, siis kuvab `naitaGeneraatoreid()` ostetud päikesepaneelide ja tuulikute ikoonid veergudes `#setup-solar` ja `#setup-wind`, veergude **nimivõimsuse** summa ning koguvõimsuse `#setup-output-total`. Juhtme animatsioon (`.setup-output.active`) töötab, kui koguvõimsus on üle 0;
 - `kuvaOstuvoimalus()`: ostunuppude värv.
 
-Lehe avamisel loeb `global.js` seisu `/api/demo/state` kaudu (`laadiParemPaneel()`). Kui mäng käib, kordab ta seda iga 5 sekundi järel.
+Lehe avamisel loeb `global.js` seisu `cgi-bin/api.py/demo/state` kaudu (`laadiParemPaneel()`). Kui mäng käib, kordab ta seda iga 5 sekundi järel.
 
 ## 13. Parem paneel: „Taristu“ kast – `kuvaTaristu(s)`
 

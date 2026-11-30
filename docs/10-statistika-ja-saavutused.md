@@ -2,14 +2,14 @@
 
 ## 1. Osade roll
 
-Mänguseis ise (raha, aku, generaatorid, kell) elab serveri mälus objektis `Kauplemismang`. Mänguajalugu salvestatakse aga püsivalt samasse SQLite'i faili `data/gridrush.sqlite3`, kus on ka elektrihinnad. Nii jääb statistika alles ka siis, kui mäng lähtestatakse või server taaskäivitatakse.
+Mänguseis ise (raha, aku, generaatorid, kell) on objektis `Kauplemismang`, mis salvestatakse faili `data/sessions.sqlite3`. Mänguajalugu salvestatakse aga püsivalt samasse SQLite'i faili `data/gridrush.sqlite3`, kus on ka elektrihinnad. Nii jääb statistika alles ka siis, kui mäng lähtestatakse või server taaskäivitatakse.
 
 | Fail | Ülesanne |
 |---|---|
 | `gridrush/statistics.py` | Tabelite loomine, mängu ja seisu salvestamine, statistika arvutamine (`loe_statistika`) |
 | `gridrush/achievements.py` | Saavutuste nimekiri `SAAVUTUSED` ja edenemise arvutus `loe_saavutused` |
 | `gridrush/game.py` | Kutsub `loo_mang` (meetodis `alusta()`) ja `salvesta_seis` (meetodi `_salvesta_ajalugu` kaudu) |
-| `tools/dev_server.py` | `GET /api/stats`; lisab saavutused ka tehingu ja uue päeva vastusesse |
+| `gridrush/api.py` | `GET cgi-bin/api.py/stats`; lisab saavutused ka tehingu ja uue päeva vastusesse |
 | `public_html/stats.html`, `js/stats.js` | Statistikaleht: graafikud, kaardid, saavutused, tehingute tabel |
 | `public_html/js/global.js` | Uute saavutuste tuvastamine (`kasitleSaavutusi`, `kontrolliSaavutusi`) ja ikoonide kaart `achievementIcons` |
 | `public_html/js/popup.js`, `css/popup.css` | Saavutuse hüpikakna kuvamine (`naitaSaavutust`) |
@@ -18,7 +18,7 @@ Mängija tunnus `player_id` on sama väärtus, mis küpsises `gridrush_session` 
 
 ## 2. Andmebaasi tabelid
 
-`loo_tabelid()` loob kolm tabelit ja kaks indeksit (`idx_games_player`, `idx_transactions_game`) käsuga `CREATE TABLE IF NOT EXISTS`. Funktsiooni kutsutakse `dev_server.py` käivitamisel enne serveri avamist. Ühenduse annab kontekstihaldur `uhendus()`: see kasutab `db.yhenda()`, seab `row_factory = sqlite3.Row` ja teeb ploki lõpus commiti (`with db:`).
+`loo_tabelid()` loob kolm tabelit ja kaks indeksit (`idx_games_player`, `idx_transactions_game`) käsuga `CREATE TABLE IF NOT EXISTS`. Funktsiooni kutsutakse testserveri käivitamisel ja CGI-skriptis iga päringu alguses. Ühenduse annab kontekstihaldur `uhendus()`: see kasutab `db.yhenda()`, seab `row_factory = sqlite3.Row` ja teeb ploki lõpus commiti (`with db:`).
 
 ### `games` – üks rida mängu kohta
 
@@ -132,7 +132,7 @@ Täis ja tühja aku tingimused kasutavad tolerantsi `0.000001` (`energy_after >=
 
 **Tehingute ajalugu:** `transactions` sisaldab viimased 100 rida (`ORDER BY t.id DESC`) väljadega `day_number`, `action`, `quantity`, `price`, `cash_change` ja `created_at`. Viimane on `strftime('%s', ...)` abil Unix-sekunditeks teisendatud string.
 
-## 5. `GET /api/stats`
+## 5. `GET cgi-bin/api.py/stats`
 
 | Parameeter | Väärtus | Tähendus |
 |---|---|---|
@@ -157,9 +157,9 @@ Vastus:
 }
 ```
 
-**Saavutused arvutatakse alati kogu ajaloo põhjal**, olenemata valitud `scope`-st. Lisaks lisab `do_POST` välja `achievements` ka `/api/demo/trade` ja `/api/demo/next-day` vastustesse (`loe_saavutused(loe_statistika(mang.player_id))`), et simulatsioonileht saaks teavituse kohe näidata.
+**Saavutused arvutatakse alati kogu ajaloo põhjal**, olenemata valitud `scope`-st. Lisaks lisab `Kasitleja.vasta_post` välja `achievements` ka `cgi-bin/api.py/demo/trade` ja `cgi-bin/api.py/demo/next-day` vastustesse (`loe_saavutused(loe_statistika(mang.player_id))`), et simulatsioonileht saaks teavituse kohe näidata.
 
-Info lehe lähtestus (`/api/demo/reset`, `lopeta_mang`) eemaldab ainult mälus oleva seansi ja peatab mängu (`peata()`, mis käiva kella korral salvestab enne viimase seisu). Andmebaasi ridu ei kustutata ja küpsis jääb alles, nii et järgmine mäng seotakse sama `player_id`-ga ning kogu ajalugu ja saavutused säilivad.
+Info lehe lähtestus (`cgi-bin/api.py/demo/reset`, `Kasitleja.lopeta`) kustutab ainult mänguseansi ja peatab mängu (`peata()`, mis käiva kella korral salvestab enne viimase seisu). Andmebaasi ridu ei kustutata ja küpsis jääb alles, nii et järgmine mäng seotakse sama `player_id`-ga ning kogu ajalugu ja saavutused säilivad.
 
 ## 6. Saavutused – `gridrush/achievements.py`
 
@@ -196,7 +196,7 @@ Mõne saavutuse `id` ei vasta enam eesmärgile (nt `trades_10` nõuab 50 periood
 
 ## 7. Statistikaleht – `stats.html` ja `stats.js`
 
-**Andmete laadimine.** `laadiStatistika()` küsib `GET /api/stats?scope=<valik>`. Valik `#stats-scope` on vaikimisi **„Praegune mäng“** (`game`), teine võimalus on „Kogu ajalugu“ (`all`). Leht laadib andmed pärast fondi „Nata Sans“ laadimist, valiku muutmisel ja iga 5 sekundi järel, kui vaheleht on nähtav (`document.hidden`). Loendur `paringuNumber` jätab kõrvale vastuse, mis saabub pärast uuemat päringut. Laadimise ajal eraldi teadet ei näidata; vea korral tuleb hüpikteade `Viga: …`.
+**Andmete laadimine.** `laadiStatistika()` küsib `GET cgi-bin/api.py/stats?scope=<valik>`. Valik `#stats-scope` on vaikimisi **„Praegune mäng“** (`game`), teine võimalus on „Kogu ajalugu“ (`all`). Leht laadib andmed pärast fondi „Nata Sans“ laadimist, valiku muutmisel ja iga 5 sekundi järel, kui vaheleht on nähtav (`document.hidden`). Loendur `paringuNumber` jätab kõrvale vastuse, mis saabub pärast uuemat päringut. Laadimise ajal eraldi teadet ei näidata; vea korral tuleb hüpikteade `Viga: …`.
 
 **Graafikud** (Chart.js 4, CDN-ist). Nupud `.chart-buttons` vahetavad kahe lõuendi vahel. Kui `daily_history` on tühi, on näha kohatäide „Graafikute kuvamiseks lõpeta esimene mängupäev“.
 
@@ -234,7 +234,7 @@ Esimesel korral (võti puudub) teateid ei näidata, vaid salvestatakse ainult l�
 
 | Leht | Millal kontrollitakse |
 |---|---|
-| `index.html` | Lehe laadimisel `kontrolliSaavutusi()` (`/api/stats?scope=all`); pärast `/api/demo/trade` ja `/api/demo/next-day` vastust `kauplemiseAPI` kaudu (`trading.js`). Lisaks kutsub `chart.js` `kontrolliSaavutusi()` välja siis, kui ootel korraldus täitub (`pending_order` kaob hinnapäringu vastusest), päeva lõpus (`kinnitaPaevaLopp`) ning mängu ajal iga 10 s järel (`SAAVUTUSTE_KONTROLL_MS`). Need on vajalikud, sest korralduse osad, vara väärtuse tipp ja päeva kasum salvestatakse mängukella uuenemisel, mille vastused (`/api/demo/prices`, `/api/demo/state`) saavutusi ei sisalda |
+| `index.html` | Lehe laadimisel `kontrolliSaavutusi()` (`cgi-bin/api.py/stats?scope=all`); pärast `cgi-bin/api.py/demo/trade` ja `cgi-bin/api.py/demo/next-day` vastust `kauplemiseAPI` kaudu (`trading.js`). Lisaks kutsub `chart.js` `kontrolliSaavutusi()` välja siis, kui ootel korraldus täitub (`pending_order` kaob hinnapäringu vastusest), päeva lõpus (`kinnitaPaevaLopp`) ning mängu ajal iga 10 s järel (`SAAVUTUSTE_KONTROLL_MS`). Need on vajalikud, sest korralduse osad, vara väärtuse tipp ja päeva kasum salvestatakse mängukella uuenemisel, mille vastused (`cgi-bin/api.py/demo/prices`, `cgi-bin/api.py/demo/state`) saavutusi ei sisalda |
 | `setup.html` | Lehe laadimisel `kontrolliSaavutusi()` |
 | `stats.html` | Iga `laadiStatistika()` järel (ka 5 s intervalliga). `kontrolliSaavutusi` jäetakse vahele, sest `laadiStatistika` on olemas |
 | `info.html` | Ei kontrollita, sest `global.js` pole lehele lisatud (`popup.js` on, kuid ainult lähtestuse teadete jaoks) |

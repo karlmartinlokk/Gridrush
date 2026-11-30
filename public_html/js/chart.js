@@ -1,5 +1,5 @@
 // Liikuv joongraafik mis genereerib APIst saadud elektrihindade järgi.
-// Autorid: Mathias Mander, Karl-Martin Lokk
+// Autorid: Mathias Mander, Karl-Martin Lokk, Jaak Prommik
 // Graafiku teek: Chart.js 4 (MIT-litsents), https://www.chartjs.org/
 
 // Graafiku ja mängu muutujad
@@ -618,7 +618,7 @@ async function kinnitaPaevaLopp() {
 // Server ei väljasta tulevaste hinnaperioodide hindu.
 async function kysiNahtavadHinnad() {
     const andmed = await loeAPI(
-        '/api/demo/prices',
+        'cgi-bin/api.py/demo/prices',
         'Hindu ei saanud laadida.'
     );
 
@@ -1338,7 +1338,7 @@ window.addEventListener('pagehide', () => {
 
     if (oliKaimas && window.kauplemine?.aktiivne) {
         navigator.sendBeacon(
-            '/api/demo/pause',
+            'cgi-bin/api.py/demo/pause',
             new Blob(
                 ['{}'],
                 { type: 'application/json' }

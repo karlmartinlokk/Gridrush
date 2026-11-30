@@ -11,7 +11,7 @@ Samas failis on kaht liiki andmed:
 | Ajaloolised elektrihinnad | `electricity_prices` | `gridrush/db.py` | `tools/sync_prices.py` |
 | Mänguajalugu ja statistika | `games`, `transactions`, `daily_stats` | `gridrush/statistics.py` | `gridrush/game.py` mängu ajal |
 
-Mängija **käimasolev** seis (raha, aku, generaatorid, ootel korraldus, mängukell) andmebaasis ei asu: see on kohaliku mänguserveri protsessi mälus `Kauplemismang` objektis. Andmebaasi kirjutatakse sellest seisust ainult statistika jaoks vajalik väljavõte.
+Mängija **käimasolev** seis (raha, aku, generaatorid, ootel korraldus, mängukell) selles andmebaasis ei asu: `Kauplemismang` objekt salvestatakse eraldi faili `data/sessions.sqlite3` (vt [server](04-server-ja-manguseansid.md)). Siia kirjutatakse sellest seisust ainult statistika jaoks vajalik väljavõte.
 
 ## 2. Andmebaasi asukoht ja hinnatabel
 
@@ -129,7 +129,7 @@ Kui ühe päeva kirjed on näiteks järjend `[00:00, 00:15, 00:45, ...]` ja 00:3
 
 ## 4. Mänguajaloo tabelid – `statistics.py`
 
-Tabelid loob `loo_tabelid()` ühe `executescript` käsuga (`CREATE TABLE IF NOT EXISTS`). Seda kutsutakse `tools/dev_server.py` käivitamisel enne HTTP-serveri avamist. Siin on skeem lühidalt; arvutused, `/api/stats` vastus ja saavutused on kirjeldatud dokumendis [statistika ja saavutused](10-statistika-ja-saavutused.md).
+Tabelid loob `loo_tabelid()` ühe `executescript` käsuga (`CREATE TABLE IF NOT EXISTS`). Seda kutsutakse testserveri käivitamisel ja CGI-skriptis iga päringu alguses. Siin on skeem lühidalt; arvutused, `cgi-bin/api.py/stats` vastus ja saavutused on kirjeldatud dokumendis [statistika ja saavutused](10-statistika-ja-saavutused.md).
 
 ### `games` – üks rida ühe mängu kohta
 
@@ -223,7 +223,7 @@ python -m tools.sync_prices backfill
 python -m tools.sync_prices status
 ```
 
-Nendes käskudes tähendab `backfill` ajalooliste andmete täitmist ja `status` hinnatabeli üldiseisu kuvamist. Andmebaasifail on `.gitignore` failis (`data/*.sqlite3`), seega hoidlas seda pole ja selle sisu tuleb kohapeal luua. Statistikatabelid tekivad automaatselt esimesel `python -m tools.dev_server` käivitamisel.
+Nendes käskudes tähendab `backfill` ajalooliste andmete täitmist ja `status` hinnatabeli üldiseisu kuvamist. Andmebaasifail on `.gitignore` failis (`data/*.sqlite3`), seega hoidlas seda pole ja selle sisu tuleb kohapeal luua. Statistikatabelid tekivad automaatselt esimesel `python -m tools.dev_server` käivitamisel või esimesel API päringul serveris.
 
 ## 7. Andmetervikluse reeglid
 
@@ -239,6 +239,6 @@ Nendes käskudes tähendab `backfill` ajalooliste andmete täitmist ja `status` 
 
 Hinnatabeli skeem on sihilikult väike. Näiteks puuduvad `source`, `region`, `last_updated`, hinna algse täpsuse ja salvestamishetke metaandmed. `paevade_amplituudid()` loeb iga mängu alguse ja päevavahetuse ajal kõik hinnakirjed Pythonisse (374 päeva korral umbes 0,035 s); väikese õppemängu jaoks on see lihtne, kuid väga suure hinnabaasi korral võiks seda tulevikus optimeerida.
 
-Statistikatabelid ei hoia kogu mänguseisu: neis puuduvad näiteks omatud akud, generaatorid ja käimasoleva perioodi indeks. Seetõttu ei saa pooleli mängu serveri restardi järel andmebaasist taastada – mälus olev `Kauplemismang` kaob ning taastub ainult mängija tunnus ja tema ajalooline statistika.
+Statistikatabelid ei hoia kogu mänguseisu: neis puuduvad näiteks omatud akud, generaatorid ja käimasoleva perioodi indeks. Pooleli mäng taastatakse seetõttu seansside andmebaasist (`data/sessions.sqlite3`), mitte statistikatabelitest.
 
 Seotud: [Eleringi andmed](02-eleringi-api-ja-andmed.md), [server](04-server-ja-manguseansid.md), [kauplemisloogika](05-kauplemisloogika.md), [mängukell](06-serveripohine-mangukell.md), [akud ja generaatorid](09-akud-ja-generaatorid.md), [statistika ja saavutused](10-statistika-ja-saavutused.md).

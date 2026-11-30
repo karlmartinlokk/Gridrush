@@ -32,14 +32,14 @@ Need kestused on **ideaaltingimustes**; API, brauseri ajastamine või süsteemi 
 | Väli | Kirjeldus |
 |---|---|
 | `mangitud_sekundid` | Juba kogunenud mängusekundid, maksimaalselt 180 |
-| `viimane_kell` | Eelmise mõõtmise `time.monotonic()` ajatempel või `None` |
+| `viimane_kell` | Eelmise mõõtmise `time.time()` ajatempel või `None` |
 | `kaib` | Kas mängukell liigub |
 | `paev_labi` | Kas mängupäeva lõpp on saavutatud |
 | `kiirus` | Mänguaja kulgemise kordaja |
 | `indeks` | Praegu kehtiva 15-minutilise elektrihinnaperioodi positsioon 0–95 |
 | `tegelik_manguaeg` | Kella käimise ajal möödunud **päriselu** sekundid kogu mängu jooksul; statistika `play_seconds` (vt [statistika](10-statistika-ja-saavutused.md)) |
 
-**Miks `time.monotonic()`?** Operatsioonisüsteemi seinakella manuaalne muutmine või aja korrigeerimine ei tohiks muuta möödunud aja mõõtmist. Monotoonne kell on mõeldud kestuste mõõtmiseks, mitte kuupäeva esitamiseks. Väärtus kehtib sama protsessi eluea kontekstis ja seda ei saa lihtsalt salvestada universaalse ajatemplina.
+**Miks `time.time()`?** Ülikooli serveris käivitatakse iga päringu jaoks uus CGI protsess ja mänguseis salvestatakse päringute vahel andmebaasi. Seinakella ajatempel on kõigis protsessides sama, seega saab järgmine päring eelmise päringu `viimane_kell` väärtusest möödunud aja õigesti arvutada. Kui serveri kell peaks tagasi liikuma, hoiab `max(0, ...)` ära negatiivse ajavahe.
 
 ## 4. `_uuenda_kell()` üksikasjalikult
 
@@ -49,7 +49,7 @@ Kella uuendamise pseudokood vastab lähtekoodi loogikale:
 kui kell on pausil:
     tagasta, midagi ei muuda
 
-praegu = monotonic()
+praegu = time()
 eelmine_indeks = indeks
 kui varasem mõõtmine eksisteerib:
     vahe = max(0, praegu - viimane_kell)
@@ -83,13 +83,13 @@ See algoritm teeb hinnaperioodi indeksi **ainult serveris**. `int` võtab positi
 
 Indeks liigub tsüklis **ühe perioodi kaupa** ka siis, kui päringute vahel möödus mitu perioodi (näiteks peidetud vahelehe tõttu). Nii ei jää ükski periood generaatorite müügist ega ootel korralduse täitmisest vahele ning iga osa täidetakse just selle perioodi hinnaga. `tegelik_manguaeg` ei kasva pärast päeva lõppu, sest juurde arvestatakse ainult päeva lõpuni jäänud aeg. Tipu (`tipp`) ja mänguaja salvestab `_salvesta_ajalugu()` andmebaasi.
 
-**Kella uuendamine ei toimu omaette pidevas taustatsüklis.** Mänguaeg liigub kontseptuaalselt kogu aeg, kuid `mangitud_sekundid` ja `indeks` arvutatakse värskeks siis, kui serverimeetod `_uuenda_kell()` välja kutsub – seisupäringu, hinnapäringu, tehingu, korralduse peatamise, aku või generaatori ostu, aku vahetuse, kiiruse muutmise ja pause/resume tegevuse ajal. Ka `/api/stats` kutsub enne statistika lugemist `mang.seis()`.
+**Kella uuendamine ei toimu omaette pidevas taustatsüklis.** Mänguaeg liigub kontseptuaalselt kogu aeg, kuid `mangitud_sekundid` ja `indeks` arvutatakse värskeks siis, kui serverimeetod `_uuenda_kell()` välja kutsub – seisupäringu, hinnapäringu, tehingu, korralduse peatamise, aku või generaatori ostu, aku vahetuse, kiiruse muutmise ja pause/resume tegevuse ajal. Ka `cgi-bin/api.py/stats` kutsub enne statistika lugemist `mang.seis()`.
 
 ## 5. Käivitamine, paus ja jätkamine
 
 ### `jatka()`
 
-Võtab mänguluku, kontrollib, kas mäng on alustatud, uuendab senist aega ja välistab lõpetatud päeva (viga `Päev on lõppenud. Alusta uut päeva.`). Kui kell ei käi, seab `viimane_kell = time.monotonic()` ja `kaib = True`. Teistkordne `jatka()` juba käiva kella korral ei käivita seda nullist.
+Võtab mänguluku, kontrollib, kas mäng on alustatud, uuendab senist aega ja välistab lõpetatud päeva (viga `Päev on lõppenud. Alusta uut päeva.`). Kui kell ei käi, seab `viimane_kell = time.time()` ja `kaib = True`. Teistkordne `jatka()` juba käiva kella korral ei käivita seda nullist.
 
 ### `peata()`
 
@@ -156,7 +156,7 @@ Keskmisel raskusastmel tuleb seega umbes iga neljas-viies päev raske vahemikust
 
 Raskusaste kehtib terve mängu ja seda saab muuta ainult uue mängu alustamisel. Kuna vahemik on kindel, ei saa amplituud päevast päeva triivida.
 
-**Esimese päeva** valib `alusta(raskus)`: kontrollib, et raskusaste on `kerge`, `keskmine` või `raske` (muidu `ManguViga`), valib päeva `vali_paev(RASKUSASTMED[raskus]["algus"], amplituudid)` abil ning salvestab `self.raskus` ja `self.mangitud_paevad = [paev]` ning planeerib päeva juhusliku sündmuse. Server võtab raskusastme päringu väljast `difficulty` (vaikimisi `keskmine`). Brauser kuupäeva ei saada ja `/api/demo/start` ei edasta päringu `date` välja (vt [server](04-server-ja-manguseansid.md)).
+**Esimese päeva** valib `alusta(raskus)`: kontrollib, et raskusaste on `kerge`, `keskmine` või `raske` (muidu `ManguViga`), valib päeva `vali_paev(RASKUSASTMED[raskus]["algus"], amplituudid)` abil ning salvestab `self.raskus` ja `self.mangitud_paevad = [paev]` ning planeerib päeva juhusliku sündmuse. Server võtab raskusastme päringu väljast `difficulty` (vaikimisi `keskmine`). Brauser kuupäeva ei saada ja `cgi-bin/api.py/demo/start` ei edasta päringu `date` välja (vt [server](04-server-ja-manguseansid.md)).
 
 **Järgmise päeva** valib `uus_paev()`. Selle eeldus on `paev_labi = True`. Seejärel:
 
@@ -178,7 +178,7 @@ Kasutajaliides (`alustaUutPaeva()`) laeb pärast seda uue päeva graafiku ja kä
 
 Kell sünkroniseeritakse igast hinnapäringu vastusest, kui selle `state` võeti kasutusele, ning iga serveritoimingu (alustamine, Play/Pause, kiirus, tehing, päevavahetus, seisu taastamine) vastusest. Hinnapäringu puhul loetakse lähtepunktiks päringu saatmise ja vastuse saabumise keskpunkt, sest server mõõtis aja umbes päringu keskel. Kui pärast hinnapäringu saatmist alustati mõnda muud serveritoimingut (`trading.js` muutuja `toiminguNumber` muutus) või toiming on veel pooleli, on hinnavastuse seis vanem ning seda ega kella ei rakendata. Selle kella järgi ajastatakse järgmine hinnakontroll perioodi algusele (vt [hinnagraafik](07-hinnagraafik-ja-frontend.md), jaotised 7–8).
 
-See on **kuvamise hinnang**, mitte serveri autoriteetne kell. Kui brauser hindab, et uus indeks on kätte jõudnud, küsib ta `GET /api/demo/prices`; server ütleb, milline indeks ja hind on tegelikult lubatud.
+See on **kuvamise hinnang**, mitte serveri autoriteetne kell. Kui brauser hindab, et uus indeks on kätte jõudnud, küsib ta `GET cgi-bin/api.py/demo/prices`; server ütleb, milline indeks ja hind on tegelikult lubatud.
 
 ```text
 Serveri seis (elapsed_seconds, speed, running)
@@ -187,7 +187,7 @@ Brauseri performance.now() vahe
       ▼
 Eeldatav järgmise perioodi algus (kaivitaTaimer)
       ▼
-GET /api/demo/prices
+GET cgi-bin/api.py/demo/prices
       ▼
 Server kontrollib aega uuesti ja väljastab ainult lubatud hinnad
 ```
@@ -202,6 +202,6 @@ Server kontrollib aega uuesti ja väljastab ainult lubatud hinnad
 
 ## 10. Piirangud
 
-Mängukell ei säili serveri restardi korral, sest selle seis on mälus. Brauseri lokaalne ajahinnang võib võrguviivituse tõttu serveriga hetkeks erineda; tegelik tehinguhind määratakse alati uuendatud serverikella järgi. Kuna päevad on ajaloolised ja kuupäev kuvatakse päevavahetusel, ei ole serveripõhine kell üksi täielik kaitse ajalooliste hindade väljastpoolt õppimise vastu (vt [anti-cheat](08-anti-cheat.md)).
+Brauseri lokaalne ajahinnang võib võrguviivituse tõttu serveriga hetkeks erineda; tegelik tehinguhind määratakse alati uuendatud serverikella järgi. Kuna päevad on ajaloolised ja kuupäev kuvatakse päevavahetusel, ei ole serveripõhine kell üksi täielik kaitse ajalooliste hindade väljastpoolt õppimise vastu (vt [anti-cheat](08-anti-cheat.md)).
 
 Seotud: [kauplemisloogika](05-kauplemisloogika.md), [hinnagraafik](07-hinnagraafik-ja-frontend.md), [anti-cheat](08-anti-cheat.md), [akud ja generaatorid](09-akud-ja-generaatorid.md), [statistika](10-statistika-ja-saavutused.md).

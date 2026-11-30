@@ -48,7 +48,7 @@ Seega on päevas **kõige rohkem üks** sündmus ja keskmiselt toimub see umbes 
 | `kindel_hind` | Samades perioodides seatakse hinnaks `vaartus` |
 | `raha` | `summa = round(max(raha, 0) × vaartus, 2)`, uus rahajääk `max(raha + summa, 0)`. Tagastatakse sündmuse koopia koos väljaga `summa` (tegelik eurosumma) |
 
-Hinnad muudetakse otse loendis `self.hinnad`, mis on selle mängu mälus olev koopia. `loe_paev()` loeb andmebaasist iga kord uue loendi, seega andmebaas ja teised mängud muutust ei näe. Kuna sündmus rakendatakse samal hetkel, kui periood algab, on hind muudetud juba enne, kui `hinnad_nahtavad()` selle brauserile avaldab. Muudetud hinda kasutavad tehingud, generaatorite müük, vara väärtus, hinnagraafik ja tehingusumma eelvaade; eraldi koodi selleks pole.
+Hinnad muudetakse otse loendis `self.hinnad`, mis on selle mängu enda koopia. `loe_paev()` loeb andmebaasist iga kord uue loendi, seega andmebaas ja teised mängud muutust ei näe. Kuna sündmus rakendatakse samal hetkel, kui periood algab, on hind muudetud juba enne, kui `hinnad_nahtavad()` selle brauserile avaldab. Muudetud hinda kasutavad tehingud, generaatorite müük, vara väärtus, hinnagraafik ja tehingusumma eelvaade; eraldi koodi selleks pole.
 
 Rahasündmus ei vii rahajääki alla nulli. See on oluline, sest negatiivne rahajääk blokeeriks ostud.
 
