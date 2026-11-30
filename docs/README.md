@@ -10,10 +10,11 @@ See kaust selgitab Gridrushi andmete laadimise, salvestamise, kauplemise, mängu
 4. [HTTP-server ja mänguseansid](04-server-ja-manguseansid.md) – API teekonnad, küpsised, JSON, lõimede ohutus
 5. [Kauplemisloogika](05-kauplemisloogika.md) – mänguseis, ost-müük ootel korraldusena, raha, energiakogus, vara väärtus, valideerimine
 6. [Serveripõhine mängukell](06-serveripohine-mangukell.md) – ajamudel, kiirused, paus, päevavahetus
-7. [Hinnagraafik ja veebiliides](07-hinnagraafik-ja-frontend.md) – `chart.js`, `trading.js`, JavaScripti olek ja sündmused
+7. [Hinnagraafik ja veebiliides](07-hinnagraafik-ja-frontend.md) – `chart.js`, `trading.js`, JavaScripti olek, sündmused ja hüpikteated
 8. [Anti-cheat ja piirangud](08-anti-cheat.md) – hinnateabe väljastamine, usalduspiirid ja nõrkused
 9. [Akud ja generaatorid](09-akud-ja-generaatorid.md) – akupood ja akuvahetus, päikesepargid ja tuulikud, automaatne müük, „Taristu“ kast, seadmete väärtus
 10. [Statistika ja saavutused](10-statistika-ja-saavutused.md) – mänguajaloo tabelid, `/api/stats`, statistika leht, saavutused ja hüpikteated
+11. [Juhuslikud sündmused](11-juhuslikud-sundmused.md) – päeva sündmuse planeerimine, hinna- ja rahasündmused, Uudised kaart
 
 ## Lokaalne jooksutamine
 

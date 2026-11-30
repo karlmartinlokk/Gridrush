@@ -321,53 +321,6 @@ function looSvgIkoon(nimi, klass) {
 }
 
 
-function naitaSaavutust(saavutus) {
-    let konteiner = document.querySelector('.popup-container');
-
-    if (!konteiner) {
-        konteiner = document.createElement('div');
-        konteiner.className = 'popup-container';
-        konteiner.setAttribute('aria-live', 'polite');
-        document.body.append(konteiner);
-    }
-
-    const teade = document.createElement('div');
-    teade.className = 'achievement-popup';
-
-    const silt = document.createElement('div');
-    silt.className = 'achievement-popup-label';
-    silt.textContent = 'Saavutus avatud!';
-
-    const nimi = document.createElement('div');
-    nimi.className = 'achievement-popup-name';
-    nimi.textContent = saavutus.name;
-
-    const kirjeldus = document.createElement('div');
-    kirjeldus.className = 'achievement-popup-description';
-    kirjeldus.textContent = saavutus.description;
-
-    const tekst = document.createElement('div');
-    tekst.className = 'achievement-popup-text';
-    tekst.append(silt, nimi, kirjeldus);
-
-    teade.append(
-        looSvgIkoon(
-            achievementIcons[saavutus.id] || 'trend',
-            'achievement-popup-icon'
-        ),
-        tekst
-    );
-    konteiner.append(teade);
-
-    setTimeout(() => {
-        teade.classList.add('leaving');
-        teade.addEventListener('animationend', () => teade.remove(), {
-            once: true
-        });
-    }, 8000);
-}
-
-
 const SAAVUTUSTE_VOTI = 'gridrush-unlocked';
 
 function loeTeadaolevad() {

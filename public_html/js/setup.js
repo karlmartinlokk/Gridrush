@@ -375,9 +375,7 @@ document.querySelectorAll('.store-buy').forEach(nupp => {
 
             // Kui raha ei jätku või server tagastab vea,
             // ei muuda me seadme omandust brauseris.
-            window.alert(
-                `Ost ei õnnestunud: ${viga.message}`
-            );
+            naitaTeadet(`Ost ei õnnestunud: ${viga.message}`);
 
         } finally {
 
@@ -444,9 +442,13 @@ akud.forEach(aku => {
     aku.addEventListener('click', async () => {
         if (aku.classList.contains('locked') || aku.classList.contains('selected')) return;
 
-        uuendaSeadistus(await saadaAPI('/api/demo/switch-battery', {
-            battery_id: aku.dataset.batteryId
-        }));
+        try {
+            uuendaSeadistus(await saadaAPI('/api/demo/switch-battery', {
+                battery_id: aku.dataset.batteryId
+            }));
+        } catch (viga) {
+            naitaTeadet(`Viga: ${viga.message}`);
+        }
     });
 });
 

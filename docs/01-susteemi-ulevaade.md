@@ -4,7 +4,7 @@
 
 Gridrush on elektrihindadel põhinev kauplemismäng. Mängija jälgib hinnagraafikut ja otsustab, millal **osta** elektrit, salvestada see **akusse** ning hiljem **müüa**. Teenitud raha eest saab osta suuremaid akusid ning päikeseparke ja tuulikuid, mille toodang müüakse automaatselt turuhinnaga. Kauplemine on simuleeritud; kasutaja päris raha ega elektrit ei liiguta. Uus mäng algab 1000 €-ga (`Kauplemismang.algsumma`) ja Starter-akuga (12 MWh, 4 MW).
 
-Mäng kasutab andmebaasi kogutud **ajaloolisi Eesti elektrihindu**: iga mängupäev on ühe päris kalendripäeva 96 hinnaperioodi. Päeva valib alati server. Mängija valib raskusastme (`kerge`, `keskmine` või `raske`), mis määrab, millise hinnaamplituudiga päevad mängu satuvad. `Kauplemismang.alusta()` ja `uus_paev()` valivad juhusliku päeva raskusastme amplituudivahemikust ning eelistavad selles mängus veel mängimata päevi (vt [mängukell](06-serveripohine-mangukell.md)). Kasutaja ise kuupäeva valida ei saa. Liides näitab päeva järjekorranumbrit (`#day-count`, nt „3. päev“) ja graafikul Eesti kellaaegu. Päris kuupäev (`date` väli) on API vastustes olemas, kuid lehel näidatakse seda ainult päevavahetuse teates „Algas uus mängupäev: AAAA-KK-PP“.
+Mäng kasutab andmebaasi kogutud **ajaloolisi Eesti elektrihindu**: iga mängupäev on ühe päris kalendripäeva 96 hinnaperioodi. Päeva valib alati server. Mängija valib raskusastme (`kerge`, `keskmine` või `raske`), mis määrab, millise hinnaamplituudiga päevad mängu satuvad. `Kauplemismang.alusta()` ja `uus_paev()` valivad juhusliku päeva raskusastme amplituudivahemikust ning eelistavad selles mängus veel mängimata päevi (vt [mängukell](06-serveripohine-mangukell.md)). Kasutaja ise kuupäeva valida ei saa. Liides näitab päeva järjekorranumbrit (`#day-count`, nt „3. päev“) ja graafikul Eesti kellaaegu. Päris kuupäev (`date` väli) on API vastustes olemas, kuid lehel seda ei näidata.
 
 Oluline arhitektuuriline otsus on eraldada hindade toorandmed, mängureeglid ja kasutajaliides. Ajaloolised hinnad saab server täielikult lugeda, kuid brauserile tohib mängu ajal väljastada ainult juba avanenud perioodide hinnad. Mängija saab JavaScripti muuta, kuid serveris olev kontojääk, aku, seadmed ega mängukell ei tohiks selle tõttu muutuda.
 
@@ -18,7 +18,8 @@ Oluline arhitektuuriline otsus on eraldada hindade toorandmed, mängureeglid ja 
 | `gridrush/day_filter.py` | Määrab Eesti päeva ajapiirid ning normaliseerib hinnad | `fetch_day.py`, `db.py`, `game.py`, `sync_prices.py` |
 | `gridrush/db.py` | Hoiab hinnad SQLite'i tabelis `electricity_prices`, loeb päeva hinnad (`loe_paev`) ja leiab täielikud päevad koos nende hinnaamplituudiga (`paevade_amplituudid`); `yhenda()` ühendust kasutab ka `statistics.py` | `game.py`, `statistics.py`, `sync_prices.py` |
 | `tools/sync_prices.py` | Laeb puuduvad päevad ja uuendab hinnabaasi (eraldi käsureatööriist) | `db.py`, `fetch_day.py` |
-| `gridrush/game.py` | `Kauplemismang`: ühe mängija raha, aku, ootel korraldus, generaatorid, mängukell, vara väärtus ja päeva kasum | `db.py`, `day_filter.py`, `batteries.py`, `generators.py`, `statistics.py`, server |
+| `gridrush/game.py` | `Kauplemismang`: ühe mängija raha, aku, ootel korraldus, generaatorid, mängukell, juhuslikud sündmused, vara väärtus ja päeva kasum | `db.py`, `day_filter.py`, `batteries.py`, `generators.py`, `events.py`, `statistics.py`, server |
+| `gridrush/events.py` | Juhuslike sündmuste nimekiri `SUNDMUSED` ja päeva sündmuse planeerimine `planeeri_paevane_sundmus()` | `game.py` |
 | `gridrush/batteries.py` | Akumudelid `AKUD` (maht, võimsus, hind) ja müügi kasutegur `EFEKTIIVSUS = 0.95` | `game.py` |
 | `gridrush/generators.py` | Päikeseparkide ja tuulikute mudelid `GENERAATORID`, deterministlik `tootmistegur()` ja `perioodi_toodang()` | `game.py` |
 | `gridrush/statistics.py` | Mänguajaloo tabelid `games`, `transactions`, `daily_stats`; seisu salvestamine (`salvesta_seis`) ja statistika päring (`loe_statistika`) | `db.py`, `game.py`, server |
@@ -30,8 +31,9 @@ Oluline arhitektuuriline otsus on eraldada hindade toorandmed, mängureeglid ja 
 | Fail | Vastutus | Kellega suhtleb? |
 |---|---|---|
 | `js/chart.js` | Hinnagraafik, Play/Pause, kiirus, kohalik taimer `kaivitaTaimer()`, päeva lõpu kate | `/api/demo/prices`, `trading.js`, Chart.js |
-| `js/trading.js` | Koguse valik, ostu-müügi ja korralduse peatamise päringud, `window.kauplemine` liides | `/api/demo/*`, `chart.js`, `global.js` |
-| `js/global.js` | Ühised abifunktsioonid (`loeAPI`, `saadaAPI`, `vormindaEuro`), parem paneel (raha, aku, kasumiprotsent, „Taristu“ kast), päevaloendur, saavutuste hüpikteated | `/api/demo/state`, `/api/stats?scope=all` |
+| `js/trading.js` | Koguse valik, ostu-müügi ja korralduse peatamise päringud, ootel korralduse teade, Uudised kaart, `window.kauplemine` liides | `/api/demo/*`, `chart.js`, `global.js`, `popup.js` |
+| `js/global.js` | Ühised abifunktsioonid (`loeAPI`, `saadaAPI`, `vormindaEuro`), parem paneel (raha, aku, kasumiprotsent, „Taristu“ kast), päevaloendur, saavutuste kontroll | `/api/demo/state`, `/api/stats?scope=all` |
+| `js/popup.js`, `css/popup.css` | Paremas alanurgas olevad hüpikteated: mänguteated, kõik kasutajale nähtavad veateated ja saavutused | kõik lehed |
 | `js/setup.js` | Töölaua pood: akude ost ja vahetus, generaatorite ost, omatud seadmete kuvamine | `/api/demo/buy-battery`, `/api/demo/switch-battery`, `/api/demo/buy-generator` |
 | `js/stats.js` | Statistika näitajad, vara- ja kasumigraafik, saavutused, tehingute ajalugu | `/api/stats?scope=game\|all`, Chart.js |
 | `js/info.js` | Mängu lähtestamine (Reset) | `/api/demo/reset` |
@@ -41,12 +43,12 @@ Oluline arhitektuuriline otsus on eraldada hindade toorandmed, mängureeglid ja 
 
 | Leht | Menüüs | Sisu | Skriptid |
 |---|---|---|---|
-| `index.html` | Simulatsioon | Hinnagraafik, Play/Pause, kiirused, MÜÜ/OSTA ja koguse valik, päeva lõpu kate, parem paneel | `chart.js`, `global.js`, `trading.js`, Chart.js |
-| `setup.html` | Töölaud | Aktiivne aku ja laetus, omatud päikesepargid ja tuulikud koos hetkevõimsusega, pood (akud, päikesepaneelid, tuulegeneraatorid), parem paneel | `global.js`, `setup.js` |
-| `stats.html` | Statistika | Valik „Praegune mäng“ (vaikimisi, `game`) või „Kogu ajalugu“ (`all`), graafikud, ostu-müügi näitajad, saavutused, viimased tehingud, parem paneel | `global.js`, `stats.js`, Chart.js |
-| `info.html` | Mängu kohta | Mängu kirjeldus, Reset-nupp, autorid | `info.js` |
+| `index.html` | Simulatsioon | Hinnagraafik, Play/Pause, kiirused, MÜÜ/OSTA ja koguse valik, Uudised kaart (juhuslikud sündmused), päeva lõpu kate, parem paneel | `popup.js`, `chart.js`, `global.js`, `trading.js`, Chart.js |
+| `setup.html` | Töölaud | Aktiivne aku ja laetus, omatud päikesepargid ja tuulikud koos hetkevõimsusega, pood (akud, päikesepaneelid, tuulegeneraatorid), parem paneel | `popup.js`, `global.js`, `setup.js` |
+| `stats.html` | Statistika | Valik „Praegune mäng“ (vaikimisi, `game`) või „Kogu ajalugu“ (`all`), graafikud, ostu-müügi näitajad, saavutused, viimased tehingud, parem paneel | `popup.js`, `global.js`, `stats.js`, Chart.js |
+| `info.html` | Mängu kohta | Mängu kirjeldus, Reset-nupp, autorid | `popup.js`, `info.js` |
 
-Parem paneel ja päevaloendur on kolmel esimesel lehel samad. Simulatsiooni lehel uuendab paremat paneeli `trading.js` (`kuvaKauplemine()` → `kuvaParemPaneel()`) ja päevaloendurit `chart.js` (`synkroniseeriKell()`); teistel lehtedel küsib `global.js` seisu lehe avamisel ja käiva mängu korral iga 5 sekundi järel. Info lehel `global.js` puudub. Akude, generaatorite, „Taristu“ kasti ja vara väärtuse täpsem kirjeldus on dokumendis [09](09-akud-ja-generaatorid.md), statistika ja saavutuste oma dokumendis [10](10-statistika-ja-saavutused.md).
+Parem paneel ja päevaloendur on kolmel esimesel lehel samad. Simulatsiooni lehel uuendab paremat paneeli `trading.js` (`kuvaKauplemine()` → `kuvaParemPaneel()`) ja päevaloendurit `chart.js` (`synkroniseeriKell()`); teistel lehtedel küsib `global.js` seisu lehe avamisel ja käiva mängu korral iga 5 sekundi järel. Info lehel `global.js` puudub, kuid hüpikteadete jaoks on sealgi `popup.js`. Kõik kasutajale nähtavad veateated ja mänguteated kuvatakse ainult paremas alanurgas hüpikteatena. Akude, generaatorite, „Taristu“ kasti ja vara väärtuse täpsem kirjeldus on dokumendis [09](09-akud-ja-generaatorid.md), statistika ja saavutuste oma dokumendis [10](10-statistika-ja-saavutused.md).
 
 ## 4. Terviklik andmevoog
 
@@ -84,7 +86,7 @@ tools/dev_server.py ── HTTP JSON API ja seansiküpsis gridrush_session
     ├── POST /api/demo/trade, cancel-order
     └── POST /api/demo/buy-battery, switch-battery, buy-generator
     ⇓
-Brauser: chart.js, trading.js, global.js, setup.js, stats.js, info.js
+Brauser: chart.js, trading.js, global.js, popup.js, setup.js, stats.js, info.js
     └─ graafik, nupud, raha, aku, taristu, statistika ja teated
 ```
 
@@ -96,14 +98,14 @@ Kõigi teekondade sisend, vastus ja veakoodid on kirjeldatud dokumendis [04](04-
 
 1. Andmebaasi kogutakse täielikud ajaloolised hinnapäevad (`python -m tools.sync_prices ...`).
 2. Serveri käivitumisel loob `loo_tabelid()` vajadusel tabelid `games`, `transactions` ja `daily_stats`.
-3. Simulatsiooni leht laadib ja kutsub `alustaGraafik({ automaatne: true })`. `window.kauplemine.taasta()` küsib `GET /api/demo/state`, kas küpsisele vastab mäng. Kui mäng on olemas, laeb `laadiGraafik(seis.date)` selle päeva graafiku, käiv kell pannakse pausile ja mäng jääb ootama Play vajutust. Kui mängu pole, kuvatakse teade „Mängu alustamiseks vajuta mängi nuppu.“
+3. Simulatsiooni leht laadib ja kutsub `alustaGraafik({ automaatne: true })`. `window.kauplemine.taasta()` küsib `GET /api/demo/state`, kas küpsisele vastab mäng. Kui mäng on olemas, laeb `laadiGraafik(seis.date)` selle päeva graafiku, käiv kell pannakse pausile ja mäng jääb ootama Play vajutust. Kui mängu pole, jääb hinnarida tühjaks ja avaneb tutvustus koos raskusastme valikuga.
 4. Kui Play vajutamisel aktiivset mängu pole, saadab `window.kauplemine.alusta()` päringu `POST /api/demo/start`. Server kasutab olemasolevat mängijatunnust, kui `mangija_olemas()` leiab sellele mänguajaloo, muidu loob uue tunnuse. `Kauplemismang.alusta()` valib päringu välja `difficulty` raskusastmele vastava juhusliku päeva, loob `games` kirje (`loo_mang`), lähtestab raha, aku ja generaatorid ning server seob mängu seansiga.
 5. `laadiGraafik()` küsib `/api/demo/prices`. Vastuses on 96 ajatemplit, aga ainult praeguseks avanenud hinnad; ülejäänud hinnaväärtused on `null`.
 6. `POST /api/demo/resume` käivitab serveri mängukella. `kaivitaTaimer()` ajastab brauseris hinnakontrolli serveri kella järgi ning teeb ühe hinnaperioodi kohta ühe `/api/demo/prices` päringu (vt [06](06-serveripohine-mangukell.md) ja [07](07-hinnagraafik-ja-frontend.md)).
 7. Mängija teeb ostu või müügi. `trading.js` saadab `action` ja `quantity`. `tehing()` kontrollib need ja loob `ootel_korraldus` kirje. Seda täidetakse kohe ja igas järgmises perioodis kuni `max_tehingu_maht = aku_voimsus * 0.25` MWh ulatuses, kuni kogus on täidetud, korraldus peatatakse (`/api/demo/cancel-order`), osatehing ebaõnnestub (nt ostul raha puudumisel; teade `order_notice`) või päev lõpeb. Iga osatehing salvestatakse tabelisse `transactions` (vt [05](05-kauplemisloogika.md)).
-8. Iga uue perioodi alguses müüb `_uuenda_kell()` funktsiooni `_arvesta_generaatorite_myyk()` kaudu lõppenud perioodide generaatoritoodangu ja täidab ootel korralduse järgmise osa. Töölaual saab mängu ajal osta generaatoreid ning osta ja vahetada akusid; akuoste ja -vahetust ei lubata, kuni korraldus on ootel (vt [09](09-akud-ja-generaatorid.md)).
+8. Iga uue perioodi alguses rakendab `_uuenda_kell()` vajadusel päeva juhusliku sündmuse (vt [11](11-juhuslikud-sundmused.md)), müüb funktsiooni `_arvesta_generaatorite_myyk()` kaudu lõppenud perioodide generaatoritoodangu ja täidab ootel korralduse järgmise osa. Töölaual saab mängu ajal osta generaatoreid ning osta ja vahetada akusid; akuoste ja -vahetust ei lubata, kuni korraldus on ootel (vt [09](09-akud-ja-generaatorid.md)).
 9. Kui 180 mängusekundit (`PAEVA_PIKKUS`) täitub, seab server `day_finished`, müüb viimaste perioodide toodangu ja tühistab täitmata korralduse (`order_notice`). Päeva tulemus salvestatakse tabelisse `daily_stats`. Brauser kinnitab päeva lõpu serverilt (`kinnitaPaevaLopp()`) ja kuvab katte „Päev läbi“.
-10. „Järgmine päev“ saadab `POST /api/demo/next-day`. `uus_paev()` säilitab raha, energia, akud, generaatorid ja kiiruse, võtab uue päeva võrdluspunktiks (`day_start_value`) eelmise päeva lõpu vara väärtuse, vahetab hinnapäeva ja nullib päevakella.
+10. „Järgmine päev“ saadab `POST /api/demo/next-day`. `uus_paev()` säilitab raha, energia, akud, generaatorid ja kiiruse, võtab uue päeva võrdluspunktiks (`day_start_value`) eelmise päeva lõpu vara väärtuse, vahetab hinnapäeva, planeerib uue päeva sündmuse ja nullib päevakella.
 11. Info lehe Reset (`POST /api/demo/reset`) eemaldab seansi serveri mälust. Küpsis jääb alles, nii et järgmine mäng salvestatakse statistikas sama mängija alla.
 
 ## 6. Süsteemi olulised tehnilised kokkulepped

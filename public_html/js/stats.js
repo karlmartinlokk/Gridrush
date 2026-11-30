@@ -568,13 +568,11 @@ async function laadiStatistika() {
         kasitleSaavutusi(andmed.achievements);
         kuvaTehingud(andmed.stats.transactions);
 
-        kuvaVaartus("stats-status", "");
-
     } catch (viga) {
 
         if (number !== paringuNumber) return;
 
-        kuvaVaartus("stats-status", viga.message);
+        naitaTeadet(`Viga: ${viga.message}`);
     }
 }
 

@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nata+Sans:wght@100..900&display=swap">
     <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/popup.css">
     <link rel="stylesheet" href="css/interface.css">
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/graph.css">
@@ -15,6 +16,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
     <!--Graafiku joonistamise skript-->
+    <script src="js/popup.js" defer></script>
     <script src="js/chart.js" defer></script>
     <!-- Raskusastme valik uue mängu alguses -->
     <script src="js/intro.js" defer></script>
@@ -108,7 +110,6 @@
                             <h2>Päev läbi</h2>
                             <p id="day-end-summary" class="day-end-summary"></p>
                             <button type="button" id="next-day-button">➤ Järgmine päev</button>
-                            <p id="day-end-error" role="alert"></p>
                         </div>
 
                         <button type="button" id="day-start-overlay" class="day-end-overlay day-start-overlay" hidden>
@@ -133,9 +134,29 @@
                 </div>
                 <button type="button" class="battery-buy-button">OSTA</button>
             </div>
+            <div class="event-arrow" aria-hidden="true" hidden>
+                <svg viewBox="0 0 24 24">
+                    <defs>
+                        <filter id="event-arrow-edge">
+                            <feGaussianBlur in="SourceAlpha" stdDeviation="1" result="hagu"/>
+                            <feComposite in="SourceAlpha" in2="hagu" operator="out" result="serv"/>
+                            <feFlood flood-color="#82602A"/>
+                            <feComposite in2="serv" operator="in" result="varvitudServ"/>
+                            <feMerge>
+                                <feMergeNode in="SourceGraphic"/>
+                                <feMergeNode in="varvitudServ"/>
+                            </feMerge>
+                        </filter>
+                    </defs>
+                    <path d="M12 21 3.5 11.5H9V3h6v8.5h5.5z" filter="url(#event-arrow-edge)"/>
+                </svg>
+            </div>
             <div class="event-container">
-                <div class="random-event" aria-live="polite"></div>
-                <p class="event-message">Event</p>
+                <h2 class="event-title">Uudised</h2>
+                <div class="event-body">
+                    <div class="random-event" aria-live="polite"></div>
+                    <p class="event-placeholder">Elektribörsi uudistes on vaikus...</p>
+                </div>
             </div>
         </div>
         

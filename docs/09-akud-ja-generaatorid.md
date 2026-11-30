@@ -290,7 +290,7 @@ Kui mängu pole alustatud, jäävad kõik nupud roheliseks, sest rahajääki pol
 - generaatori puhul saadab `/api/demo/buy-generator` päringu;
 - aku puhul saadab `/api/demo/buy-battery` ja kohe seejärel `/api/demo/switch-battery`, nii et äsja ostetud aku võetakse kohe kasutusele.
 
-Nupp on päringu ajaks keelatud. Vea korral näidatakse `window.alert("Ost ei õnnestunud: …")`. Juba omatud, kuid valimata aku kaardil klõps saadab ainult `/api/demo/switch-battery` päringu.
+Nupp on päringu ajaks keelatud. Vea korral näidatakse hüpikteade „Ost ei õnnestunud: …“ (`naitaTeadet`, vt [veebiliides](07-hinnagraafik-ja-frontend.md)). Juba omatud, kuid valimata aku kaardil klõps saadab ainult `/api/demo/switch-battery` päringu; selle vea korral tuleb hüpikteade „Viga: …“.
 
 **Seadistuse vaade.** `uuendaSeadistus(tulemus)` uuendab pärast iga vastust:
 

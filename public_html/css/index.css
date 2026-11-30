@@ -149,47 +149,202 @@
   border-radius: 0.5rem;
   background-color: var(--color-surface-alt);
 
-  /* ajutine */
   display: flex;
   flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem 1.25rem;
+  overflow-y: auto;
+}
+
+.event-title {
+  margin: 0;
+  text-align: center;
+  font-size: 1.625rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+/* Sündmus või kohatäide täidab ülejäänud kaardi ja on keskel. */
+.event-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
-  padding: 1rem;
-  overflow-y: auto;
+}
+
+.event-placeholder {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-style: italic;
   text-align: center;
 }
 
-.event-message {
-  margin: 0;
-  color: var(--color-text-secondary);
+.random-event:not(:empty) ~ .event-placeholder {
+  display: none;
+}
+
+/* Sündmuse toimumisel põrkab kaardi kohal kollane nool.
+   Kui kaart on ekraanist allpool, jääb nool ekraani alaserva kinni. */
+.event-arrow {
+  position: sticky;
+  bottom: 1.5rem;
+  z-index: 5;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.event-arrow.leaving {
+  opacity: 0;
+}
+
+.event-arrow svg {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 5rem;
+  height: 5rem;
+  margin-left: -2.5rem;
+  fill: var(--color-discharging);
+  filter: drop-shadow(0 0.25rem 0.5rem var(--color-shade-strong));
+  animation: event-arrow-bounce 0.8s ease-in-out infinite;
+}
+
+@keyframes event-arrow-bounce {
+  0%, 100% { transform: translateY(-0.75rem); }
+  50% { transform: translateY(1rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-arrow svg {
+    animation: none;
+  }
 }
 
 /* Juhusliku sündmuse plokk, peidus kui sündmust pole. */
 .random-event {
+  width: 100%;
+  align-self: stretch;
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  align-items: center;
+  gap: 1.25rem;
 }
 
 .random-event:empty {
   display: none;
 }
 
+/* Külgedel on väljapoole levivad helilained, mis ulatuvad peaaegu kaardi ülevalt alla. */
+.random-event::before,
+.random-event::after {
+  content: "";
+  flex: 1 1 8rem;
+  min-width: 8rem;
+  align-self: stretch;
+  /* Negatiivsed veerised venitavad lained pealkirja kõrvale ja kaardi alaservani. */
+  margin: -2.75rem 0 -1rem;
+  background-color: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+  /* Esimene väike laine on ikoonile kõige lähemal. */
+  -webkit-mask: var(--event-waves) left 1.5rem center / auto 96% no-repeat;
+  mask: var(--event-waves) left 1.5rem center / auto 96% no-repeat;
+  animation: event-waves-in 0.6s ease-out both;
+}
+
+/* Vasakud lained on peegeldatud, et ka need leviksid väljapoole. */
+.random-event::before {
+  scale: -1 1;
+}
+
+.random-event {
+  --event-waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 100' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M4 41Q9 50 4 59'/%3E%3Cpath d='M20 30Q30 50 20 70' stroke-opacity='0.8'/%3E%3Cpath d='M38 14Q56 50 38 86' stroke-opacity='0.6'/%3E%3Cpath d='M56 3Q80 50 56 97' stroke-opacity='0.4'/%3E%3C/svg%3E");
+}
+
+.random-event-icon,
+.random-event-text {
+  animation: event-in 0.4s ease-out both;
+}
+
+.random-event-icon {
+  flex: 0 0 auto;
+  width: 3.5rem;
+  height: 3.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.random-event-icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.random-event-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 32rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  animation-delay: 0.08s;
+}
+
 .random-event-name {
+  font-size: 1.25rem;
   font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.random-event-description {
+  color: var(--color-text-secondary);
 }
 
 .random-event-impact {
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
 }
 
+.random-event-icon.tous,
 .random-event-impact.tous {
   color: var(--color-gain);
 }
 
+.random-event-icon.langus,
 .random-event-impact.langus {
   color: var(--color-loss);
+}
+
+@keyframes event-waves-in {
+  from { opacity: 0; transform: translateX(-0.75rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes event-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .random-event::before,
+  .random-event::after,
+  .random-event-icon,
+  .random-event-text {
+    animation: none;
+  }
 }
 
 /* Enne esimese päeva algust on kõik peale alguse katte tumendatud. */

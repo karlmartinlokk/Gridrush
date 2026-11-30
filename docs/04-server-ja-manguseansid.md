@@ -142,7 +142,7 @@ POST-päringu keha peab alati olema JSON-objekt, ka siis, kui välju pole vaja (
 | `buy-battery`, `switch-battery` | `battery_id`: võti sõnastikust `AKUD` | Mänguseis |
 | `buy-generator` | `generator_id`: võti sõnastikust `GENERAATORID` | Mänguseis |
 
-Mänguseisu väljad on kirjeldatud [kauplemisloogika](05-kauplemisloogika.md) peatükis. Vastustes, mis tulevad `seis()` kaudu (`GET /api/demo/state`, `buy-battery`, `switch-battery`, `start` koos `only_if_missing`), võib olla lisaks `order_notice` – ühekordne teade korralduse tühistumisest. `achievements` on `loe_saavutused(loe_statistika(player_id))` tulemus, mille põhjal brauser näitab uute saavutuste hüpikteateid.
+Mänguseisu väljad on kirjeldatud [kauplemisloogika](05-kauplemisloogika.md) peatükis. Vastustes, mis tulevad `seis()` kaudu (`GET /api/demo/state`, `buy-battery`, `switch-battery`, `start` koos `only_if_missing`), võib olla lisaks `order_notice` – ühekordne teade mitme perioodi korralduse lõppemisest (täitus, tühistati või päev lõppes). `achievements` on `loe_saavutused(loe_statistika(player_id))` tulemus, mille põhjal brauser näitab uute saavutuste hüpikteateid.
 
 `GET /api/demo/prices` tagastab välja `order_notice`, `date`, `total`, `index`, `unit`, `state` (täielik mänguseis) ja `prices` (96 kirjet, tulevaste perioodide `price` on `null`); täpsemalt [anti-cheat'i](08-anti-cheat.md) peatükis. `GET /api/stats` tagastab `stats`, `achievements` ja `active_game`; vaikimisi `scope` on `all`. `achievements` arvutatakse alati kogu mänguajaloo statistikast, ka siis, kui `scope=game`.
 

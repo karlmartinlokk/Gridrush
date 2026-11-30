@@ -21,14 +21,15 @@ HTTP-kihi `tools/dev_server.py` ülesanne on leida mänguobjekt ja kutsuda selle
 | `self.max_tehingu_maht` | `aku_voimsus * 0.25` = 1.0 | Ühe 15-minutilise perioodi jooksul kaubeldav kogus MWh-des |
 | `self.perioodi_tehingumaht`, `self.viimane_tehinguperiood` | `0.0`, `None` | Selles perioodis juba täidetud kogus ja periood `(paev, indeks)`, millele see kehtib |
 | `self.ootel_korraldus` | `None` | Pooleli olev ostu- või müügikorraldus |
-| `self.korralduse_teade` | `None` | Ühekordne teade korralduse katkemisest |
+| `self.korralduse_teade` | `None` | Ühekordne teade mitme perioodi korralduse lõppemisest |
 | `self.omatud_akud` | `{'starter'}` | Ostetud akude võtmed |
 | `self.omatud_generaatorid` | `{}` | Generaatori ID → `(ostupäeva number, esimene tootmisperiood)` |
 | `self.generaatori_tulu`, `self.paeva_generaatori_tulu` jt | `0.0` | Generaatorite automaatmüügi kogu- ja päevanäitajad |
 | `self.paev` | `None` | Käesolev mängupäev ISO-kuupäevana |
 | `self.raskus` | `"keskmine"` | Mängu raskusaste (`kerge`, `keskmine`, `raske`); määratakse `alusta()` ajal ja kehtib terve mängu |
 | `self.mangitud_paevad` | `[]` | Selles mängus juba mängitud päevad; `vali_paev()` eelistab neist erinevaid |
-| `self.hinnad` | `[]` | Päeva 96 ajaloolist elektrihinda |
+| `self.hinnad` | `[]` | Päeva 96 ajaloolist elektrihinda; juhuslik sündmus võib neid selle mängu mälus muuta |
+| `self.paevane_sundmus`, `self.viimane_sundmus` | `None` | Selle päeva planeeritud ja juba toimunud juhuslik sündmus ([11](11-juhuslikud-sundmused.md)) |
 | `self.indeks` | `0` | Praegune hinnaperioodi indeks vahemikus 0–95 |
 | `self.paevade_arv` | `0` | Mängitud päevade loendur |
 | `self.paeva_tehinguid` | `0` | Selle päeva korralduste arv |
@@ -108,7 +109,7 @@ self.energia += kogus
 summa = round(kogus * hind * EFEKTIIVSUS, 2)
 ```
 
-Müük nõuab, et `self.energia >= kogus`, ja kontrollib, et rahajääk ei läheks negatiivseks (`raha + summa >= -0.000001`). Negatiivse elektrihinna korral on `summa` negatiivne: ostmine **suurendab** rahajääki ja müümise eest tuleb maksta.
+Müük nõuab, et `self.energia >= kogus`. Rahajääki kontrollitakse ainult siis, kui `summa < 0`: negatiivse hinnaga müük ei tohi viia rahajääki alla nulli (`raha + summa >= -0.000001`, muidu `'Müümiseks pole piisavalt raha.'`). Positiivse hinnaga müük on alati lubatud, ka siis, kui rahajääk on 0. Negatiivse elektrihinna korral on `summa` negatiivne: ostmine **suurendab** rahajääki ja müümise eest tuleb maksta.
 
 Pärast muutust salvestatakse seis ja tehingurida `_salvesta_ajalugu(tehing={...})` abil (väljad `action`, `quantity`, `cash_change`). SQLite'i vea korral taastatakse raha ja energia ning viga antakse edasi (HTTP 503). Edu korral suurendatakse `perioodi_tehingumaht` ja märgitakse `tehingupunktid[indeks] = tegevus`.
 
@@ -116,7 +117,7 @@ Pärast muutust salvestatakse seis ja tehingurida `_salvesta_ajalugu(tehing={...
 
 `_uuenda_kell()` käib läbi iga vahepeal alanud perioodi; igaühes müüakse esmalt generaatorite lõppenud perioodi toodang (`_arvesta_generaatorite_myyk()`) ja siis kutsutakse `_taida_ootel_korraldus()` (vt [mängukell](06-serveripohine-mangukell.md)). Seega täitub korraldus ka siis, kui brauser vahepeal päringuid ei saatnud. Kell liigub ainult siis, kui mäng käib; pausil jääb jääk ootele.
 
-Kui hilisem osatehing ebaõnnestub (nt raha ei jätku kõrgema hinna tõttu), korraldus tühistatakse ja `korralduse_teade` saab väärtuse `"Korraldus tühistati: <põhjus> <jääk> MWh jäi täitmata."`. Päeva lõpus kustutatakse täitmata korraldus teatega `"Päev lõppes, <jääk> MWh jäi täitmata."`. Teade antakse kliendile üks kord väljal `order_notice` (`seis()` ja `hinnad_nahtavad()` vastuses) ja seejärel nullitakse.
+Kui hilisem osatehing ebaõnnestub (nt raha ei jätku kõrgema hinna tõttu), korraldus tühistatakse ja `korralduse_teade` saab väärtuse `"Korraldus tühistati: <põhjus> <jääk> MWh jäi täitmata."`. Päeva lõpus kustutatakse täitmata korraldus teatega `"Päev lõppes, <jääk> MWh jäi täitmata."`. Kui korraldus täitub hilisemas perioodis lõpuni, on teade `"Korraldus <kogus> MWh täidetud."`; kohe täituva korralduse puhul seda ei lisata, sest `tehing()` vastuses on juba `message`. Teade antakse kliendile üks kord väljal `order_notice` (`seis()` ja `hinnad_nahtavad()` vastuses) ja seejärel nullitakse.
 
 ### 3.4 Tühistamine – `tuhista_korraldus()`
 
@@ -210,6 +211,7 @@ Kui `paeva_algvaartus <= 0`, on `kasum = 0.0`. `initial_balance` tagastatakse en
 | `speed` | number | Mängukiiruse kordaja |
 | `running` | boolean | Serveri kell käib |
 | `day_finished` | boolean | Päev on lõpule jõudnud |
+| `event` | object/null | Selle päeva toimunud juhuslik sündmus (`id`, `nimi`, `kirjeldus`, `tyyp`, `vaartus`, `kestus`, rahasündmusel ka `summa`); enne sündmust `null` ([11](11-juhuslikud-sundmused.md)) |
 
 Teatud vastustele lisatakse veel `message` (`tehing`, `tuhista_korraldus`), `order_notice` (`seis()`) ja serveris `achievements` (vt [serveri API](04-server-ja-manguseansid.md)).
 
@@ -236,6 +238,7 @@ Seadmete meetodite reeglid on [akude ja generaatorite](09-akud-ja-generaatorid.m
 - Tehingusumma arvutatakse ja rahajääk salvestatakse kahe komakohaga; `asset_value`, `day_profit` ja `day_start_value` ümardatakse kahe, `profit_percent` ühe komakohani.
 - Korralduse kogus peab olema 0,5 MWh kordne; osatehingud on 0,25 MWh kordsed. `energy` väärtust ei ümardata.
 - Server kasutab tingimust `-0.000001` lubamaks väga väikesi ujukomaarvude ümardusvigu. See on tehniline tolerants, mitte krediidiliin.
+- Rahajääk ei lähe negatiivseks: juhusliku sündmuse rahakulu piiratakse nii, et jääk jääb vähemalt 0 (vt [11](11-juhuslikud-sundmused.md)).
 - Akus oleva energia väärtus on hetkehinna põhine; realiseeritud ja realiseerimata kasumit eraldi väljadena ei hoita.
 - Jooksev mänguseis (raha, energia, seadmed, kell) on serveri mälus. SQLite'i salvestatakse ainult statistika hetkepildid ja tehingud; serveri taaskäivitamine katkestab mängu.
 

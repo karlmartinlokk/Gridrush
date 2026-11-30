@@ -327,7 +327,6 @@ function kaivitaTaimer(viide) {
 // Kate jääb nähtavale, kuni mängija alustab uut päeva
 // või laadib käsitsi teise kuupäeva.
 function avaPaevaLopuTeavitus() {
-    document.getElementById('day-end-error').textContent = '';
     kuvaPaevaKokkuvote(window.kauplemine?.seis);
     paevaLopuKate.hidden = false;
 }
@@ -378,12 +377,10 @@ async function alustaUutPaeva() {
     ) return;
 
     const nupp = document.getElementById('next-day-button');
-    const veateade = document.getElementById('day-end-error');
 
     // Väldime korduvaid nupuvajutusi.
     sammKaib = true;
     nupp.disabled = true;
-    veateade.textContent = '';
 
     uuendaNupud();
 
@@ -429,13 +426,9 @@ async function alustaUutPaeva() {
         // Graafik liigub edaspidi ilma iga hinnapunkti POST-päringuta.
         kaivitaTaimer();
 
-        window.kauplemine.teata(
-            `Algas uus mängupäev: ${seis.date}`
-        );
-
     } catch (viga) {
         // Kui laadimine ebaõnnestub, jääb kate alles ja nupuga saab uuesti proovida.
-        veateade.textContent = `Viga: ${viga.message}`;
+        naitaTeadet(`Viga: ${viga.message}`);
 
     } finally {
         sammKaib = false;
@@ -648,9 +641,9 @@ async function kysiNahtavadHinnad() {
         throw new Error('Server tagastas vigased hinnaandmed.');
     }
 
-    // Server saadab teate ainult korra, kui ootel korraldus tühistati või päev lõppes.
+    // Server saadab teate ainult korra, kui ootel korraldus lõppes.
     if (andmed.order_notice) {
-        window.kauplemine?.teata(andmed.order_notice);
+        window.kauplemine?.teataKorraldusest(andmed.order_notice);
     }
 
     // Korralduse osad täituvad mängukella käies, seega võis selle lõpus mõni saavutus avaneda.
@@ -853,9 +846,6 @@ async function alustaGraafik({ automaatne = false, raskus = null } = {}) {
             // Aktiivse mängu puudumisel näitame raskusastme valikut.
             if (!seis) {
                 kuvaOotel();
-                window.kauplemine.teata(
-                    'Mängu alustamiseks vali raskusaste.'
-                );
                 avaIntro();
                 return;
             }
@@ -915,17 +905,11 @@ async function alustaGraafik({ automaatne = false, raskus = null } = {}) {
             seis.index === 0
         ) {
             naitaAlguseKatet(true);
-            window.kauplemine.teata(
-                'Mäng on valmis. Alusta esimest päeva.'
-            );
             return;
         }
 
         // Graafik hakkab liikuma alles Play vajutamisel.
         if (automaatne) {
-            window.kauplemine.teata(
-                'Eelmine mäng taastatud. Vajuta Play.'
-            );
             return;
         }
 
@@ -938,8 +922,6 @@ async function alustaGraafik({ automaatne = false, raskus = null } = {}) {
         // Kohalik taimer ainult joonistab hinnapunkte.
         // Iga punkti kohta ei tehta serveripäringut.
         kaivitaTaimer();
-
-        window.kauplemine.teata('Mäng käib.');
 
     } catch (viga) {
         window.kauplemine?.teata(
@@ -981,10 +963,6 @@ async function peataGraafik() {
             // Kui päev lõppes peatamise ajal, näitame teavitust.
             paevLabi = true;
             avaPaevaLopuTeavitus();
-
-        } else {
-            // Tavaline paus.
-            window.kauplemine.teata('Mäng on pausil.');
         }
 
     } catch (viga) {
@@ -1298,7 +1276,8 @@ async function laadiGraafik(paev) {
             return false;
         }
 
-        teade.textContent = `Viga: ${viga.message}`;
+        naitaTeadet(`Viga: ${viga.message}`);
+        teade.textContent = "";
         teadeUhikud.textContent = "";
 
         // Eemaldame ebaõnnestunud graafiku.

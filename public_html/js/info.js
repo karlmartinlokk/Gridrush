@@ -1,5 +1,4 @@
 const resetNupp = document.getElementById('reset');
-const resetTeade = document.getElementById('reset-status');
 
 // Lõpetab serveris praeguse mängu. Mängijaküpsis jääb alles,
 // nii et uus mäng läheb statistikas sama mängija alla.
@@ -11,8 +10,6 @@ async function lahtestaMang() {
     }
 
     resetNupp.disabled = true;
-    resetTeade.textContent = '';
-
     try {
         const vastus = await fetch('/api/demo/reset', {
             method: 'POST',
@@ -24,11 +21,10 @@ async function lahtestaMang() {
             throw new Error('Mängu ei saanud lähtestada.');
         }
 
-        resetTeade.textContent =
-            'Mäng lähtestatud.';
+        naitaTeadet('Mäng lähtestatud.');
 
     } catch (viga) {
-        resetTeade.textContent = `Viga: ${viga.message}`;
+        naitaTeadet(`Viga: ${viga.message}`);
 
     } finally {
         resetNupp.disabled = false;
