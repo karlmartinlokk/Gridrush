@@ -352,7 +352,7 @@ class Kauplemismang:
 
             summa = round(kogus * hind * EFEKTIIVSUS, 2)
 
-            if self.raha + summa < -0.000001:
+            if summa < 0 and self.raha + summa < -0.000001:
                 raise ManguViga('Müümiseks pole piisavalt raha.')
 
             self.raha = round(self.raha + summa, 2)
@@ -455,8 +455,9 @@ class Kauplemismang:
                 self.paevane_sundmus is not None
                 and i >= self.paevane_sundmus["periood"]
             ):
-                self._rakenda_sundmus(self.paevane_sundmus["sundmus"])
-                self.viimane_sundmus = self.paevane_sundmus["sundmus"]
+                self.viimane_sundmus = self._rakenda_sundmus(
+                    self.paevane_sundmus["sundmus"]
+                )
                 self.paevane_sundmus = None
             self._arvesta_generaatorite_myyk()
 
@@ -636,21 +637,22 @@ class Kauplemismang:
         kestus = sundmus["kestus"]
 
         if tuup == "raha":
-            self.raha = round(self.raha + vaartus, 2)
+            summa = round(max(self.raha, 0) * vaartus, 2)
+            self.raha = round(max(self.raha + summa, 0), 2)
+            return {**sundmus, "summa": summa}
 
         elif tuup == "hind":
             for i in range(self.indeks, min(self.indeks + kestus, len(self.hinnad))):
+                hind = self.hinnad[i]["price"]
                 self.hinnad[i]["price"] = round(
-                    self.hinnad[i]["price"] * vaartus, 2
+                    hind + abs(hind) * (vaartus - 1), 2
                 )
 
         elif tuup == "kindel_hind":
             for i in range(self.indeks, min(self.indeks + kestus, len(self.hinnad))):
                 self.hinnad[i]["price"] = vaartus
 
-
-
-
+        return sundmus
 
     def _seis(self):
         """Koostab mängija praeguse mänguseisu."""

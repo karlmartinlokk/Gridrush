@@ -3,7 +3,6 @@ import random
 # Gridrushi juhuslikud sündmused.
 # Igal sündmusel on nimi, kirjeldus ja mõju mängule.
 
-SUNDMUSED = []
 SUNDMUSE_TOENAOSUS = 0.4
 
 SUNDMUSED = [
@@ -21,7 +20,7 @@ SUNDMUSED = [
         "kirjeldus": "Kaupleja tegi vea ja elektrihind kukkus -500 euroni!",
         "tyyp": "kindel_hind",
         "vaartus": -500,
-        "kestus": 1
+        "kestus": 3
     },
     {
         "id": "estlink",
@@ -42,33 +41,33 @@ SUNDMUSED = [
     {
         "id": "kass",
         "nimi": "Kass Kassisaba alajaamas!",
-        "kirjeldus": "Kass põhjustas lühise. Remondikulu on 75 eurot.",
+        "kirjeldus": "Kass põhjustas lühise ja remont läks kalliks.",
         "tyyp": "raha",
-        "vaartus": -75,
+        "vaartus": -0.075,
         "kestus": 0
     },
     {
         "id": "vargus",
         "nimi": "Naaber varastab alajaamast!",
-        "kirjeldus": "Elektrivarguse tõttu kaotasid 100 eurot.",
+        "kirjeldus": "Elektrivarguse tõttu kaotasid osa oma rahast.",
         "tyyp": "raha",
-        "vaartus": -100,
+        "vaartus": -0.10,
         "kestus": 0
     },
     {
         "id": "kivimuuk",
         "nimi": "Salvestit veel pole, aga müüme auku!",
-        "kirjeldus": "Müüsid ehitusest üle jäänud killustikku ja teenisid 150 eurot!",
+        "kirjeldus": "Müüsid ehitusest üle jäänud killustikku ja teenisid lisaraha!",
         "tyyp": "raha",
-        "vaartus": 150,
+        "vaartus": 0.15,
         "kestus": 0
     },
     {
-        "id": "alltookvotja",
+        "id": "alltoovotja",
         "nimi": "Alltöövõtja kadus koos garantiiga!",
-        "kirjeldus": "Peale halba ehitustööd tuli maksta 200 eurot remondikulu.",
+        "kirjeldus": "Peale halba ehitustööd tuli maksta suur remondikulu.",
         "tyyp": "raha",
-        "vaartus": -200,
+        "vaartus": -0.20,
         "kestus": 0
     }
 ]
