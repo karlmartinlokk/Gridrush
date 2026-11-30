@@ -47,13 +47,15 @@ Enne käskluste läbiviimist on soovitatud luua virtuaalkeskkond (virtual enviro
 
 Pythoni backendiga leht peab olema ülikooli serveris `first.cs.ut.ee`, kus Apache käivitab API skripti `public_html/cgi-bin/api.py` CGI-na. Repositoorium ise (Pythoni moodulid ja andmebaas) jääb kodukausta ning veebi kopeeritakse ainult `public_html` sisu.
 
-1. Ühenda TÜ võrku otse või VPN-i kaudu ja logi sisse:
+> **NB! Mäng ei tööta praegu serveris `first.cs.ut.ee` täielikult.** Veebiserver saab kasutajate kodukaustu ainult lugeda, mitte neisse kirjutada. Seetõttu ei saa API andmebaasi salvestada mänguseisu ega statistikat ning kõik API päringud lõppevad veaga. Lehed ise avanevad, kuid mängimiseks tuleb mäng käivitada oma arvutis (vt eelmine jaotis). Kirjutusõiguse saab anda ainult serveri administraator.
+
+1. Ühenda TÜ võrku otse või VPN-i kaudu ja logi sisse. Kasuta just serverit `first.cs.ut.ee`, mitte `adalberg.ut.ee`: viimase faile serveerib kodu.ut.ee, mis CGI-skripte ei käivita.
    ```
    ssh <kasutaja>@first.cs.ut.ee
    ```
-2. Klooni repositoorium kodukausta ja paigalda leht:
+2. Laadi repositoorium kodukausta ja paigalda leht. Serveris pole `git`-i, seega laeme repositooriumi alla arhiivina:
    ```
-   git clone https://github.com/karlmartinlokk/Gridrush.git ~/Gridrush
+   curl -L https://github.com/karlmartinlokk/Gridrush/archive/refs/heads/main.tar.gz | tar xz && mv Gridrush-main ~/Gridrush
    bash ~/Gridrush/tools/deploy.sh
    ```
    Skript loob virtuaalkeskkonna `~/Gridrush/.venv`, kopeerib `public_html` sisu kausta `~/public_html`, paneb CGI-skripti esimesele reale virtuaalkeskkonna Pythoni ja annab skriptile käivitusõiguse.
@@ -65,7 +67,12 @@ Pythoni backendiga leht peab olema ülikooli serveris `first.cs.ut.ee`, kus Apac
    Ühekordsest hindade laadimisest serverisse piisab, et kõik kasutajad saaksid kasutada neid andmeid.
 4. Ava veebibrauseris `https://first.cs.ut.ee/~<kasutaja>/index.html`
 
-Hiljem uuendamiseks piisab ka käsust `cd ~/Gridrush && git pull && bash tools/deploy.sh`.
+Hiljem uuendamiseks lae uus versioon alla ja kopeeri see olemasoleva peale (kaustad `data/` ja `.venv/` jäävad alles):
+```
+cd ~ && curl -L https://github.com/karlmartinlokk/Gridrush/archive/refs/heads/main.tar.gz | tar xz
+cp -r Gridrush-main/. Gridrush/ && rm -rf Gridrush-main
+bash ~/Gridrush/tools/deploy.sh
+```
 
 ### Valideerimise kohta
 
