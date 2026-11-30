@@ -9,7 +9,7 @@ import secrets
 import math
 
 from gridrush.statistics import loo_mang, salvesta_seis
-from gridrush.db import loe_paev, saadaval_paevad
+from gridrush.db import loe_paev, paevade_amplituudid
 from gridrush.day_filter import paeva_piirid
 from gridrush.batteries import AKUD, EFEKTIIVSUS
 from gridrush.generators import GENERAATORID, perioodi_toodang, tootmistegur
@@ -26,93 +26,58 @@ SEADMETE_JAAKVAARTUS = 0.8
 LUBATUD_KIIRUSED = (0.5, 1.0, 2.0, 5.0)
 
 
-def vali_sarnane_paev(
-    praegune_paev,
-    praegused_hinnad,
-    saadaval,
-    hiljutised=()
-):
+# Vahemikud on protsentiilid amplituudi järgi: 0 on kõige väiksema,
+# 1 kõige suurema hinnakõikumisega päev. Väike kõikumine on raskem.
+# Esimene päev tuleb "algus" vahemikust, järgmised "mang" vahemikust.
+RASKUSASTMED = {
+    "raske": {"algus": (0, 1 / 3), "mang": (0, 1 / 3)},
+    "keskmine": {"algus": (0.4, 0.6), "mang": (0.2, 0.8)},
+    "kerge": {"algus": (2 / 3, 1), "mang": (2 / 3, 1)},
+}
 
-    # Praeguse päeva hinnaamplituud.
-    praegune_amplituud = (
-        max(h["price"] for h in praegused_hinnad)
-        - min(h["price"] for h in praegused_hinnad)
+
+def leia_protsentiilid(amplituudid):
+    # Võrdse amplituudi korral järjestab kuupäev, et jaotus oleks alati sama.
+    jarjestatud = sorted(
+        amplituudid,
+        key=lambda paev: (amplituudid[paev], paev)
     )
 
-    kandidaadid = []
+    # Protsentiili määrab päeva koht järjestuses, mitte amplituud ise,
+    # seega jääb iga vahemiku päevade osakaal samaks ka uute päevade lisandumisel.
+    return {
+        paev: indeks / len(jarjestatud)
+        for indeks, paev in enumerate(jarjestatud)
+    }
 
-    for paev in saadaval:
 
-        # Võimalusel ei mängi järjest sama päeva.
-        if paev == praegune_paev:
-            continue
+def vali_paev(vahemik, amplituudid, mangitud=(), praegune_paev=None):
+    protsentiilid = leia_protsentiilid(amplituudid)
+    alates, kuni = vahemik
 
-        hinnad = loe_paev(paev)
+    kandidaadid = [
+        paev
+        for paev, protsentiil in protsentiilid.items()
+        if alates <= protsentiil < kuni and paev != praegune_paev
+    ]
 
-        if len(hinnad) != 96:
-            continue
-
-        amplituud = (
-            max(h["price"] for h in hinnad)
-            - min(h["price"] for h in hinnad)
-        )
-
-        # Mida väiksem erinevus, seda sarnasem päev.
-        erinevus = abs(
-            amplituud - praegune_amplituud
-        )
-
-        kandidaadid.append(
-            (erinevus, paev)
-        )
-
-    # Kui andmebaasis on ainult üks sobiv päev,
-    # lubame seda uuesti kasutada.
+    # Väga väikese andmebaasi korral võib vahemik tühi olla.
     if not kandidaadid:
-        return praegune_paev
-
-    # Järjestame päevad sarnasuse järgi.
-    kandidaadid.sort(
-        key=lambda kandidaat: (
-            kandidaat[0],
-            kandidaat[1]
-        )
-    )
-
-    lubatud_erinevus = max(
-        10.0,
-        praegune_amplituud * 0.25
-    )
-
-    sobivad = [
-        paev
-        for erinevus, paev in kandidaadid
-        if erinevus <= lubatud_erinevus
-    ]
-
-    if not sobivad:
-        sobivad = [
+        kandidaadid = [
             paev
-            for _, paev in kandidaadid[:3]
-        ]
+            for paev in amplituudid
+            if paev != praegune_paev
+        ] or [praegune_paev]
 
-    # Võimalusel väldime hiljuti mängitud päevi.
-    hiljutised = set(hiljutised)
-
-    mittekorduvad = [
+    mangitud = set(mangitud)
+    mangimata = [
         paev
-        for paev in sobivad
-        if paev not in hiljutised
+        for paev in kandidaadid
+        if paev not in mangitud
     ]
 
-    # Kui leidub varem mängimata sobivaid päevi,
-    # eelistame neid. Muidu lubame kordusi.
-    if mittekorduvad:
-        sobivad = mittekorduvad
-
-    # Lõplik valik toimub kuni viie kõige
-    # sarnasema kandidaadi hulgast juhuslikult.
-    return random.choice(sobivad[:5])
+    # Kordusi lubame alles siis, kui kogu vahemik on selles mängus läbi mängitud.
+    return random.choice(mangimata or kandidaadid)
 
 
 # Mängureegli rikkumine või vigane sisend; server vastab sellele koodiga 400.
@@ -170,7 +135,8 @@ class Kauplemismang:
         self.viimane_automaatselt_muudud = None
 
         self.paev = None
-        self.hiljutised_paevad = []
+        self.raskus = "keskmine"
+        self.mangitud_paevad = []
         self.hinnad = []
         self.indeks = 0
         self.paevade_arv = 0
@@ -676,6 +642,7 @@ class Kauplemismang:
         return {
             "active": True,
             "date": self.paev,
+            "difficulty": self.raskus,
             "day_number": self.paevade_arv,
             "index": self.indeks,
             "total": len(self.hinnad),
@@ -813,18 +780,26 @@ class Kauplemismang:
 
         return hinnad
 
-    def alusta(self, paev=None):
+    def alusta(self, raskus="keskmine", paev=None):
         """Alustab ainult selle mängija jaoks uue mängu."""
 
-        if paev is None:
-            paevad = saadaval_paevad()
+        if (
+            not isinstance(raskus, str)
+            or raskus not in RASKUSASTMED
+        ):
+            raise ManguViga(
+                "Lubatud raskusastmed: kerge, keskmine, raske."
+            )
 
-            if not paevad:
+        if paev is None:
+            amplituudid = paevade_amplituudid()
+
+            if not amplituudid:
                 raise ManguViga(
                     "Andmebaasis pole sobivaid hinnapäevi."
                 )
 
-            paev = random.choice(paevad)
+            paev = vali_paev(RASKUSASTMED[raskus]["algus"], amplituudid)
 
         try:
             if (
@@ -854,7 +829,8 @@ class Kauplemismang:
             self.paeva_algvaartus = self.algsumma
             # Lähtestame raha, aku ja hinnapunkti.
             self.paev = paev
-            self.hiljutised_paevad = [paev]
+            self.raskus = raskus
+            self.mangitud_paevad = [paev]
             self.hinnad = hinnad
             self.paevade_arv = 1
             self.paeva_tehinguid = 0
@@ -962,21 +938,19 @@ class Kauplemismang:
                     "Praegune päev pole veel lõppenud."
                 )
 
-            paevad = saadaval_paevad()
+            amplituudid = paevade_amplituudid()
 
-            if not paevad:
+            if not amplituudid:
                 raise ManguViga(
                     "Järgmist hinnapäeva ei leitud."
                 )
 
-
-            uus_paev = vali_sarnane_paev(
-                praegune_paev=self.paev,
-                praegused_hinnad=self.hinnad,
-                saadaval=paevad,
-                hiljutised=self.hiljutised_paevad
+            uus_paev = vali_paev(
+                RASKUSASTMED[self.raskus]["mang"],
+                amplituudid,
+                self.mangitud_paevad,
+                self.paev
             )
-
 
             uued_hinnad = self._loe_taispaev(uus_paev)
 
@@ -987,7 +961,7 @@ class Kauplemismang:
 
             # Vahetame päeva ja alustame indeksist 0.
             self.paev = uus_paev
-            self.hiljutised_paevad = (self.hiljutised_paevad + [uus_paev])[-4:]
+            self.mangitud_paevad.append(uus_paev)
             self.hinnad = uued_hinnad
             self.indeks = 0
             self.paevade_arv += 1

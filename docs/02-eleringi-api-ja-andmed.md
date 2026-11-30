@@ -149,12 +149,12 @@ Tähendused: `start` – esmane käivitus / uuendus (ka vaikimisi, kui käsku ei
 
 | Samm | Kood | Tegevus |
 |---|---|---|
-| Sobivate päevade leidmine | `db.saadaval_paevad()` | Tagastab sorteeritult kõik täielikud 96-perioodilised päevad |
-| Esimese päeva valik | `Kauplemismang.alusta()` | Server kutsub meetodit ilma kuupäevata; päev valitakse `random.choice(paevad)` abil |
+| Sobivate päevade leidmine | `db.paevade_amplituudid()` | Tagastab kõik täielikud 96-perioodilised päevad koos hinnaamplituudiga (max − min) |
+| Esimese päeva valik | `Kauplemismang.alusta(raskus)` | Server annab ainult raskusastme; päev valitakse `vali_paev()` abil raskusastme `algus` vahemikust |
 | Päeva hindade laadimine | `Kauplemismang._loe_taispaev(paev)` | Loeb `loe_paev` kaudu hinnad ja kontrollib uuesti, et ajatemplid on täpselt 96 oodatud väärtust; muidu `ManguViga` |
-| Järgmine päev | `Kauplemismang.uus_paev()` | Võtab kronoloogiliselt järgmise saadaoleva päeva; andmebaasi lõpus alustab esimesest päevast |
+| Järgmine päev | `Kauplemismang.uus_paev()` | Valib `vali_paev()` abil raskusastme `mang` vahemikust juhusliku, selles mängus veel mängimata päeva |
 
-Mängija kuupäeva ise valida ei saa: `/api/demo/start` kutsub `mang.alusta()` ilma argumendita ja päringu `date` välja ei loeta (vt [server](04-server-ja-manguseansid.md), [mängukell](06-serveripohine-mangukell.md)). Valitud päeva ISO-kuupäev on mänguseisu väljal `date` ning salvestatakse päeva lõpus ka tabelisse `daily_stats` (`market_date`).
+Mängija kuupäeva ise valida ei saa: `/api/demo/start` edastab `mang.alusta()` meetodile ainult raskusastme (`difficulty`) ja päringu `date` välja ei loeta (vt [server](04-server-ja-manguseansid.md), [mängukell](06-serveripohine-mangukell.md)). Valitud päeva ISO-kuupäev on mänguseisu väljal `date` ning salvestatakse päeva lõpus ka tabelisse `daily_stats` (`market_date`).
 
 Elering annab ainult **hinnad**. Päikeseparkide ja tuulikute toodang ei tule Eleringist ega ilmaandmetest: `generators.tootmistegur()` arvutab selle deterministlikult hinnaperioodi ajatemplist (vt [akud ja generaatorid](09-akud-ja-generaatorid.md)).
 

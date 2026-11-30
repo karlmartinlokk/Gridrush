@@ -121,18 +121,18 @@ Vara väärtuse ja kasumiprotsendi arvutab samuti server; brauseri `kuvaHind` te
 | Päringu parameetrina saada tulevane indeks | API ei kasuta sellist parameetrit |
 | Saada `/api/demo/start` päringus soovitud `date` | Välja ei arvestata, päeva valib server |
 | Otsi sama ajaloolist hinda välisest allikast | **Ei ole takistatud** |
-| Mängi päev 5× kiirusega läbi, tee Reset ja alusta uuesti | **Ei ole takistatud**, kuid uus päev valitakse juhuslikult (`random.choice`) ega pruugi korduda |
+| Mängi päev 5× kiirusega läbi, tee Reset ja alusta uuesti | **Ei ole takistatud**, kuid uus päev valitakse juhuslikult raskusastme amplituudivahemikust (kolmandik kuni 60% kõigist päevadest) ega pruugi korduda |
 | Ava teises brauseris uus seanss | **Ei ole takistatud**; ka seal valib päeva server |
 
 ## 9. Teadlikud piirangud ja tulevased otsused
 
 ### Ajaloolised hinnad on avalikud
 
-Eleringi hinnad on ajaloolised avalikud andmed. Kui mängija teab päeva, võib ta teoreetiliselt leida kogu hinnajada väljastpoolt mängu. Kasutajaliides näitab kuupäeva päevavahetusel teatena `Algas uus mängupäev: <kuupäev>` ja järgmine päev valitakse kronoloogiliselt (`uus_paev()`), seega on järgmise päeva kuupäev ennustatav. Anti-cheat **ei saa muuta avalikke ajaloolisi andmeid saladuseks**; see kaitseb eeskätt Gridrushi enda API-t.
+Eleringi hinnad on ajaloolised avalikud andmed. Kui mängija teab päeva, võib ta teoreetiliselt leida kogu hinnajada väljastpoolt mängu. Kasutajaliides näitab kuupäeva päevavahetusel teatena `Algas uus mängupäev: <kuupäev>`. Järgmine päev valitakse juhuslikult raskusastme amplituudivahemikust (`uus_paev()`), seega järgmise päeva kuupäeva ette ei tea, kuid praeguse päeva kuupäeva järgi saab hinnad väljastpoolt mängu üles otsida. Anti-cheat **ei saa muuta avalikke ajaloolisi andmeid saladuseks**; see kaitseb eeskätt Gridrushi enda API-t.
 
 ### Kuupäevavalik ja Reset
 
-Käsitsi kuupäevavalik (arendusfunktsioon) on eemaldatud nii veebiliidesest kui ka serverist: `/api/demo/start` ei arvesta päringu `date` välja ning mängupäeva valib alati server (`alusta()` → `random.choice(saadaval_paevad())`). Reset on info lehel endiselt olemas: `POST /api/demo/reset` peatab mängu ja eemaldab selle serveri mälust, mängijaküpsis ja varasem statistika jäävad alles. Reset'i lõplik käitumine otsustatakse hiljem.
+Käsitsi kuupäevavalik (arendusfunktsioon) on eemaldatud nii veebiliidesest kui ka serverist: `/api/demo/start` ei arvesta päringu `date` välja ning mängupäeva valib alati server (`alusta()` → `vali_paev()`); brauser saab valida ainult raskusastme. Reset on info lehel endiselt olemas: `POST /api/demo/reset` peatab mängu ja eemaldab selle serveri mälust, mängijaküpsis ja varasem statistika jäävad alles. Reset'i lõplik käitumine otsustatakse hiljem.
 
 ### Eraldi seansid ja suurem kiirus
 

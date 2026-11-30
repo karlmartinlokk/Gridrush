@@ -95,30 +95,35 @@ def statistika():
         db.close()
 
 
-# Leiab kõik täielike, 15-minutiliste hinnakirjetega Eesti kalendripäevad.
-def saadaval_paevad():
+# Leiab kõik täielike, 15-minutiliste hinnakirjetega Eesti kalendripäevad
+# ja iga päeva hinnaamplituudi (max - min).
+def paevade_amplituudid():
     db = yhenda()
-    paevade_hinnad = {}
+    paevade_kirjed = {}
 
     try:
-        for (aeg,) in db.execute(
-            "SELECT timestamp FROM electricity_prices ORDER BY timestamp"
+        for aeg, hind in db.execute(
+            "SELECT timestamp, price FROM electricity_prices "
+            "ORDER BY timestamp"
         ):
             paev = datetime.fromtimestamp(aeg, EESTI_AEG).date()
-            paevade_hinnad.setdefault(paev, []).append(aeg)
+            paevade_kirjed.setdefault(paev, []).append((aeg, hind))
     finally:
         db.close()
 
-    sobivad = []
+    amplituudid = {}
 
-    for paev, ajatemplid in paevade_hinnad.items():
+    for paev, kirjed in paevade_kirjed.items():
         algus, lopp = paeva_piirid(paev)
         oodatud = list(range(
             int(algus.timestamp()), int(lopp.timestamp()), 900
         ))
+        ajatemplid = [aeg for aeg, _ in kirjed]
 
         # Välistame puudulikud ja kellakeeramise tõttu eripikkusega päevad.
         if len(oodatud) == 96 and ajatemplid == oodatud:
-            sobivad.append(paev.isoformat())
+            hinnad = [hind for _, hind in kirjed]
+            amplituudid[paev.isoformat()] = max(hinnad) - min(hinnad)
 
-    return sorted(sobivad)
+    return amplituudid
+

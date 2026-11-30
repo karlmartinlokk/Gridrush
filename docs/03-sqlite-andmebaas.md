@@ -113,16 +113,17 @@ FROM electricity_prices;
 
 Tagastab `(kirjete_arv, uusim_timestamp)`; kui tabel on tühi, on uusim ajatempel `None`. Seda kasutavad käsureatööriista seisuteated ja esmakäivituse loogika. Nimest hoolimata ei ole sel funktsioonil seost mängija statistikaga (`statistics.py`).
 
-### `saadaval_paevad()`
+### `paevade_amplituudid()`
 
-See on üks mängu jaoks olulisimaid funktsioone, sest mitte iga andmebaasis esinev kuupäev ei ole mängukõlblik. Seda kutsuvad `Kauplemismang.alusta()` (juhusliku alguspäeva valik) ja `Kauplemismang.uus_paev()` (järgmine päev).
+See on üks mängu jaoks olulisimaid funktsioone, sest mitte iga andmebaasis esinev kuupäev ei ole mängukõlblik. Seda kutsuvad `Kauplemismang.alusta()` (alguspäeva valik) ja `Kauplemismang.uus_paev()` (järgmine päev); amplituudi järgi jagatakse päevad raskusastmetesse (vt [mängukell](06-serveripohine-mangukell.md)).
 
-1. Loeb *kõik* olemasolevad ajatemplid järjestatult.
+1. Loeb **ühe päringuga** kõik hinnakirjed (`timestamp`, `price`) järjestatult.
 2. Teisendab iga ajatembli Eesti kohalikuks kuupäevaks: `datetime.fromtimestamp(aeg, EESTI_AEG).date()`.
-3. Rühmitab ajatemplid Pythonis kuupäevade kaupa.
+3. Rühmitab kirjed Pythonis kuupäevade kaupa.
 4. Arvutab iga päeva eeldatavad ajatemplid sammuga 900 sekundit.
 5. Lubab ainult päevad, kus oodatud kirjete arv on **96** ja tegelikud ajatemplid langevad täpselt oodatud järjestusega kokku.
-6. Tagastab sobivate päevade kuupäevad ISO-tekstina **sorteeritult**.
+6. Arvutab igale sobivale päevale hinnaamplituudi `max(hinnad) - min(hinnad)` (€/MWh).
+7. Tagastab sõnastiku `{ISO-kuupäev: amplituud}`.
 
 Kui ühe päeva kirjed on näiteks järjend `[00:00, 00:15, 00:45, ...]` ja 00:30 puudub, siis see päev ei sobi, isegi kui mõni teine timestamp suurendaks kirjete arvu 96-ni. Kontrollitakse täpset järjestust ja väärtusi.
 
@@ -236,7 +237,7 @@ Nendes käskudes tähendab `backfill` ajalooliste andmete täitmist ja `status` 
 
 ## 8. Piirangud ja võimalikud parandused
 
-Hinnatabeli skeem on sihilikult väike. Näiteks puuduvad `source`, `region`, `last_updated`, hinna algse täpsuse ja salvestamishetke metaandmed. `saadaval_paevad()` loeb kõik ajatemplid Pythonisse; väikese õppemängu jaoks on see lihtne, kuid väga suure hinnabaasi korral võiks seda tulevikus optimeerida.
+Hinnatabeli skeem on sihilikult väike. Näiteks puuduvad `source`, `region`, `last_updated`, hinna algse täpsuse ja salvestamishetke metaandmed. `paevade_amplituudid()` loeb iga mängu alguse ja päevavahetuse ajal kõik hinnakirjed Pythonisse (374 päeva korral umbes 0,035 s); väikese õppemängu jaoks on see lihtne, kuid väga suure hinnabaasi korral võiks seda tulevikus optimeerida.
 
 Statistikatabelid ei hoia kogu mänguseisu: neis puuduvad näiteks omatud akud, generaatorid ja käimasoleva perioodi indeks. Seetõttu ei saa pooleli mängu serveri restardi järel andmebaasist taastada – mälus olev `Kauplemismang` kaob ning taastub ainult mängija tunnus ja tema ajalooline statistika.
 

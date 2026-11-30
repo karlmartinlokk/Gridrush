@@ -32,7 +32,7 @@ Server loob käivitumisel (`loo_tabelid()`) samasse faili `data/gridrush.sqlite3
 ## Põhimõtted
 
 - **Andmebaas** säilitab ajaloolisi Eleringi elektrihindu ning mängijate mänguajalugu (mängud, tehingud, päevade tulemused); **mänguseanss** hoiab raha, akusid, generaatoreid, ootel korraldust ja kella mälus.
-- **Server otsustab** tehingu hinna, aja, lubatavuse, mängupäeva ja juba avaldatud elektrihinnad. Kasutaja kuupäeva valida ei saa: esimene päev valitakse juhuslikult, järgmised kronoloogiliselt.
+- **Server otsustab** tehingu hinna, aja, lubatavuse, mängupäeva ja juba avaldatud elektrihinnad. Kasutaja kuupäeva valida ei saa: brauser saadab ainult raskusastme ja server valib päevad juhuslikult sellele vastavast hinnaamplituudi vahemikust.
 - **Brauser kuvab** seisu ja saadab kasutaja tegevused serverisse; tulevase hinna väärtus on graafiku jaoks `null`.
 - **Üks kalendripäev** tähendab tavaliselt 96 × 15-minutilist elektrihinnavahemikku. Suve- ja talveajale ülemineku eripäevi aktiivse mängu andmestikust välditakse.
 - **Üks mängupäev** kestab 1× kiirusel umbes 180 sekundit päris elus.

@@ -26,6 +26,8 @@ HTTP-kihi `tools/dev_server.py` ülesanne on leida mänguobjekt ja kutsuda selle
 | `self.omatud_generaatorid` | `{}` | Generaatori ID → `(ostupäeva number, esimene tootmisperiood)` |
 | `self.generaatori_tulu`, `self.paeva_generaatori_tulu` jt | `0.0` | Generaatorite automaatmüügi kogu- ja päevanäitajad |
 | `self.paev` | `None` | Käesolev mängupäev ISO-kuupäevana |
+| `self.raskus` | `"keskmine"` | Mängu raskusaste (`kerge`, `keskmine`, `raske`); määratakse `alusta()` ajal ja kehtib terve mängu |
+| `self.mangitud_paevad` | `[]` | Selles mängus juba mängitud päevad; `vali_paev()` eelistab neist erinevaid |
 | `self.hinnad` | `[]` | Päeva 96 ajaloolist elektrihinda |
 | `self.indeks` | `0` | Praegune hinnaperioodi indeks vahemikus 0–95 |
 | `self.paevade_arv` | `0` | Mängitud päevade loendur |
@@ -39,7 +41,7 @@ HTTP-kihi `tools/dev_server.py` ülesanne on leida mänguobjekt ja kutsuda selle
 | `self.paeva_algvaartus` | algsumma | Päeva kasumi võrdluspunkt |
 | `self.lukk` | `Lock()` | Kaitse sama mängu samaaegsete muudatuste eest |
 
-**Esimene mängu alustamine:** `alusta()` valib juhusliku päeva, loob `loo_mang()` abil uue `game_id` ning lähtestab raha algsummale, energia nulliks, aku `starter`-iks, eemaldab ostetud akud ja generaatorid ning seab kiiruse 1.0-ks. **Järgmise päeva alustamine:** `uus_paev()` säilitab raha, energia, akud, generaatorid ja kiiruse, kuid lähtestab päeva loendurid ja seab `paeva_algvaartus` eelmise päeva lõpu vara väärtuseks. Neid kahte toimingut ei tohi segi ajada.
+**Esimene mängu alustamine:** `alusta(raskus)` kontrollib raskusastet, valib sellele vastava juhusliku päeva, loob `loo_mang()` abil uue `game_id` ning lähtestab raha algsummale, energia nulliks, aku `starter`-iks, eemaldab ostetud akud ja generaatorid ning seab kiiruse 1.0-ks. **Järgmise päeva alustamine:** `uus_paev()` säilitab raha, energia, akud, generaatorid, kiiruse ja raskusastme, kuid lähtestab päeva loendurid ja seab `paeva_algvaartus` eelmise päeva lõpu vara väärtuseks. Neid kahte toimingut ei tohi segi ajada.
 
 ## 3. Korraldus ja tehingu valideerimine – `tehing(tegevus, kogus)`
 
@@ -174,6 +176,7 @@ Kui `paeva_algvaartus <= 0`, on `kasum = 0.0`. `initial_balance` tagastatakse en
 |---|---|---|
 | `active` | boolean | Mäng on loodud |
 | `date` | string | Praeguse päeva ISO-kuupäev |
+| `difficulty` | string | Mängu raskusaste: `kerge`, `keskmine` või `raske` |
 | `day_number` | integer | Mängupäeva järjekorranumber |
 | `index` | integer | Hinnaperioodi indeks 0–95 |
 | `total` | integer | Selle päeva hinnakirjete arv (96) |
@@ -215,7 +218,7 @@ Teatud vastustele lisatakse veel `message` (`tehing`, `tuhista_korraldus`), `ord
 | Meetod | Sisend | Põhitulemus |
 |---|---|---|
 | `seis()` | Puudub | Uuendab kella ja tagastab seisu; ilma mänguta `{"active": False}` |
-| `alusta(paev=None)` | ISO-päev või `None` | Uus mäng; server kutsub alati ilma päevata ja valitakse juhuslik täielik päev (`saadaval_paevad()`) |
+| `alusta(raskus="keskmine", paev=None)` | Raskusaste ja ISO-päev või `None` | Uus mäng; server annab ainult raskusastme ja esimene päev valitakse `vali_paev()` abil raskusastme `algus` vahemikust. Tundmatu raskusaste → `ManguViga` |
 | `jatka()` | Puudub | Käivitab/jätkab mängukella; lõppenud päeva ei jätka |
 | `peata()` | Puudub | Peatab mängukella ning säilitab kehtiva hinna |
 | `muuda_kiirust(kiirus)` | `0.5`, `1`, `2`, `5` | Arvestab senise aja, määrab uue kiiruse |
@@ -226,7 +229,7 @@ Teatud vastustele lisatakse veel `message` (`tehing`, `tuhista_korraldus`), `ord
 | `vaheta_aku(aku_id)` | `AKUD` võti | Vahetab aktiivse aku; tagastab `None`, seisu küsib server `seis()` abil |
 | `osta_generaator(generaatori_id)` | `GENERAATORID` võti | Ostab generaatori ja tagastab seisu |
 
-Seadmete meetodite reeglid on [akude ja generaatorite](09-akud-ja-generaatorid.md) peatükis. Meetodi `uus_paev()` järgmine päev ei ole juhuslik: valitakse sorteeritud sobivate kuupäevade hulgas esimene, mis on senisest suurem, või jõutakse nimekirja lõpus tagasi esimese juurde.
+Seadmete meetodite reeglid on [akude ja generaatorite](09-akud-ja-generaatorid.md) peatükis. Meetodi `uus_paev()` järgmine päev valitakse juhuslikult mängu raskusastme `mang` vahemikust, eelistades selles mängus veel mängimata päevi (vt [mängukell](06-serveripohine-mangukell.md)).
 
 ## 9. Ümardamine, tüübid ja piirangud
 

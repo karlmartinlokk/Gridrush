@@ -4,7 +4,7 @@ Mathias Mander, Jaak Prommik, Karl-Martin Lokk
 
 ### Eesmärk
 
-Gridrush on veebipõhine strateegia- ja kauplemismäng, kus mängija eesmärk on teenida võimalikult palju raha, kasutades ära elektri börsihinna kõikumisi. Mängus kasutatakse päris Eesti elektribörsi 15-minutilisi hindu: iga mängupäev on ühe ajaloolise kalendripäeva 96 hinnaperioodi. Päeva valib server (uue mängu esimese juhuslikult, järgmised kronoloogiliselt), mängija ise kuupäeva ei vali.
+Gridrush on veebipõhine strateegia- ja kauplemismäng, kus mängija eesmärk on teenida võimalikult palju raha, kasutades ära elektri börsihinna kõikumisi. Mängus kasutatakse päris Eesti elektribörsi 15-minutilisi hindu: iga mängupäev on ühe ajaloolise kalendripäeva 96 hinnaperioodi. Mängija valib raskusastme (kerge, keskmine, raske) ja server valib iga päeva juhuslikult sellele raskusastmele vastavate päevade seast: mida suuremad on päeva hinnakõikumised, seda kergem. Mängija ise kuupäeva ei vali.
 
 Mängija alustab 1000 euro ja väikese Starter-akuga. Ta ostab elektrit madala hinnaga, salvestab selle akusse ja müüb hiljem (loodetavasti) kõrgema hinnaga. Igal akul on oma mahutavus ja võimsus. Võimsus määrab, kui palju saab ühe 15-minutilise perioodi jooksul osta või müüa, suuremad tehingud täituvad mitme perioodi jooksul. Teenitud kasumi eest saab osta suuremaid ja võimsamaid akusid ning ka päikesepaneele ja tuulikuid, mis toodavad ise elektrit. Päikeseparkide tootlus sõltub kellaajast, aastaajast ja simuleeritud pilvisusest, tuulikute oma simuleeritud tuulest; toodang müüakse automaatselt turuhinnaga (negatiivse hinnaga perioodil generaatorid ei tooda).
 

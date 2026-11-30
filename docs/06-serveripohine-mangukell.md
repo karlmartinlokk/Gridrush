@@ -113,19 +113,60 @@ Lõpu eel proovib brauser lisaks laadida viimased avanenud hinnad; selle võrguv
 
 ## 7. Mängupäeva valimine – `alusta()` ja `uus_paev()`
 
-**Esimese päeva** valib `alusta()`: `random.choice(saadaval_paevad())`. Brauser kuupäeva ei saada ja `/api/demo/start` ei edasta päringu `date` välja (vt [server](04-server-ja-manguseansid.md)).
+### Raskusastmed ja amplituudivahemikud
+
+Päeva **hinnaamplituud** on selle päeva suurima ja väikseima hinna vahe (€/MWh). Mida suurem see on, seda rohkem saab aku odavalt ostes ja kallilt müües teenida. Väikese amplituudiga päeval sööb 5% müügikadu (`EFEKTIIVSUS`) suure osa hinnavahest ära.
+
+Kõik täielikud päevad järjestatakse amplituudi järgi ja igale päevale arvutatakse **protsentiil** ehk koht järjestuses vahemikus 0–1 (0 = väikseim, 1 = suurim amplituud). Raskusaste (`RASKUSASTMED` failis `game.py`) määrab kaks protsentiilivahemikku: `algus` esimese päeva jaoks ja `mang` kõigi järgmiste päevade jaoks.
+
+| Raskusaste | Esimene päev (`algus`) | Järgmised päevad (`mang`) |
+|---|---|---|
+| `raske` | 0–⅓ (väikseima amplituudiga kolmandik) | 0–⅓ |
+| `keskmine` | 0,4–0,6 (mediaani lähedal) | 0,2–0,8 (kattub osaliselt raske ja kergega) |
+| `kerge` | ⅔–1 (suurima amplituudiga kolmandik) | ⅔–1 |
+
+Keskmise raskusastme esimene päev on alati tüüpiline päev, aga edasi võib ette tulla ka päevi, mis kuuluvad kerge või raske vahemiku servadesse.
+
+Vahemike piire €/MWh-des koodis kirjas ei ole. Protsentiilid arvutatakse iga kord andmetest, nii et iga vahemiku päevade osakaal jääb samaks ka uute päevade lisandumisel. Päevade arv ja amplituudid muutuvad koos andmetega. 2026-11-30 andmetel (374 päeva) olid need järgmised:
+
+| Vahemik | Osakaal | Päevi | Amplituud (€/MWh) |
+|---|---|---|---|
+| `raske` (`algus` ja `mang`) | ⅓ | 125 | 6–124 |
+| `keskmine`, `algus` | 20% | 75 | 134–164 |
+| `keskmine`, `mang` | 60% | 225 | 95–228 |
+| `kerge` (`algus` ja `mang`) | ⅓ | 124 | 183–1042 |
+
+Keskmise mänguvahemiku päevad jagunevad nii:
+
+| Protsentiilid | Osakaal mänguvahemikust | Päevi (374 päeva korral) | Kattub |
+|---|---|---|---|
+| 0,2–⅓ | umbes 22% | 50 | `raske` vahemikuga |
+| ⅓–⅔ | umbes 56% | 125 | – |
+| ⅔–0,8 | umbes 22% | 50 | `kerge` vahemikuga |
+
+Keskmisel raskusastmel tuleb seega umbes iga neljas-viies päev raske vahemikust ja umbes iga neljas-viies kerge vahemikust.
+
+| Funktsioon | Ülesanne |
+|---|---|
+| `db.paevade_amplituudid()` | Kõigi täielike päevade amplituudid ühe päringuga (vt [andmebaas](03-sqlite-andmebaas.md)) |
+| `leia_protsentiilid(amplituudid)` | Järjestab päevad amplituudi (võrdsuse korral kuupäeva) järgi; protsentiil on `indeks / päevade_arv` |
+| `vali_paev(vahemik, amplituudid, mangitud=(), praegune_paev=None)` | Valib protsentiilivahemikust `[alates, kuni)` juhusliku päeva, mis ei ole praegune päev. Eelistab päevi, mida pole selles mängus veel mängitud; kordusi lubab alles siis, kui kogu vahemik on läbi. Kui vahemik on tühi (väga väike andmebaas), valib kõigi päevade seast |
+
+Raskusaste kehtib terve mängu ja seda saab muuta ainult uue mängu alustamisel. Kuna vahemik on kindel, ei saa amplituud päevast päeva triivida.
+
+**Esimese päeva** valib `alusta(raskus)`: kontrollib, et raskusaste on `kerge`, `keskmine` või `raske` (muidu `ManguViga`), valib päeva `vali_paev(RASKUSASTMED[raskus]["algus"], amplituudid)` abil ning salvestab `self.raskus` ja `self.mangitud_paevad = [paev]`. Server võtab raskusastme päringu väljast `difficulty` (vaikimisi `keskmine`). Brauser kuupäeva ei saada ja `/api/demo/start` ei edasta päringu `date` välja (vt [server](04-server-ja-manguseansid.md)).
 
 **Järgmise päeva** valib `uus_paev()`. Selle eeldus on `paev_labi = True`. Seejärel:
 
-1. Hangitakse `saadaval_paevad()` abil sorteeritud sobivate päevade nimekiri.
-2. Valitakse esimene päev, mille ISO-kuupäev on praegusest suurem; kui enam suuremat pole, võetakse esimene saadaval päev.
+1. Hangitakse `paevade_amplituudid()` abil kõigi sobivate päevade amplituudid.
+2. Valitakse päev `vali_paev(RASKUSASTMED[self.raskus]["mang"], amplituudid, self.mangitud_paevad, self.paev)` abil ja lisatakse see `mangitud_paevad` lõppu.
 3. Laetakse ja kontrollitakse uue päeva 96 hinda `_loe_taispaev` kaudu.
 4. Salvestatakse lõppenud päeva seis (`_salvesta_ajalugu()`) ja uue päeva võrdluspunktiks `paeva_algvaartus` võetakse lõppenud päeva vara väärtus. Sellest arvutatakse päevapõhine `profit_percent` ja `day_profit`.
 5. Nullitakse `indeks`, `mangitud_sekundid`, `viimane_kell`, `kaib` ja `paev_labi`, päeva tehingute arv ja tehingupunktid ning generaatorite päevanäitajad (`viimane_muudud_periood = -1`, `paeva_generaatori_tulu`, `paeva_generaatori_energia`).
 6. Suurendatakse `paevade_arv` väärtust ühe võrra.
 7. **Raha, aku energia, ostetud ja aktiivne aku, generaatorid ning mängukiirus säilivad.**
 
-Kasutajaliides (`alustaUutPaeva()`) laeb pärast seda uue päeva graafiku, käivitab serveri kella `jatka()` kaudu uuesti ja näitab teadet `Algas uus mängupäev: <kuupäev>`. Päevade valiku algoritm on praegu **kronoloogiline**, mitte hinna amplituudi alusel sarnaste päevade valik.
+Kasutajaliides (`alustaUutPaeva()`) laeb pärast seda uue päeva graafiku, käivitab serveri kella `jatka()` kaudu uuesti ja näitab teadet `Algas uus mängupäev: <kuupäev>`.
 
 ## 8. Brauseripoolne kella sünkroniseerimine
 
@@ -157,6 +198,6 @@ Server kontrollib aega uuesti ja väljastab ainult lubatud hinnad
 
 ## 10. Piirangud
 
-Mängukell ei säili serveri restardi korral, sest selle seis on mälus. Brauseri lokaalne ajahinnang võib võrguviivituse tõttu serveriga hetkeks erineda; tegelik tehinguhind määratakse alati uuendatud serverikella järgi. Kuna päevad on ajaloolised ja järgmine päev valitakse kronoloogiliselt, ei ole serveripõhine kell üksi täielik kaitse ajalooliste hindade väljastpoolt õppimise vastu (vt [anti-cheat](08-anti-cheat.md)).
+Mängukell ei säili serveri restardi korral, sest selle seis on mälus. Brauseri lokaalne ajahinnang võib võrguviivituse tõttu serveriga hetkeks erineda; tegelik tehinguhind määratakse alati uuendatud serverikella järgi. Kuna päevad on ajaloolised ja kuupäev kuvatakse päevavahetusel, ei ole serveripõhine kell üksi täielik kaitse ajalooliste hindade väljastpoolt õppimise vastu (vt [anti-cheat](08-anti-cheat.md)).
 
 Seotud: [kauplemisloogika](05-kauplemisloogika.md), [hinnagraafik](07-hinnagraafik-ja-frontend.md), [anti-cheat](08-anti-cheat.md), [akud ja generaatorid](09-akud-ja-generaatorid.md), [statistika](10-statistika-ja-saavutused.md).

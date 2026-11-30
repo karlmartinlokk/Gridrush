@@ -189,7 +189,7 @@ See objekt võimaldab `chart.js`-il kauplemisloogikat välja kutsuda, ilma et vi
 |---|---|
 | `aktiivne`, `toimetab`, `toiminguNumber`, `seis` | Kas mäng on olemas, kas toiming on pooleli, toimingute loendur ja viimane seis |
 | `taasta` | `taastaKauplemine()` |
-| `alusta(ainultPuudumisel)` | `POST /api/demo/start` väljaga `only_if_missing`; kuupäeva ei saadeta |
+| `alusta(ainultPuudumisel)` | `POST /api/demo/start` väljaga `only_if_missing`; kuupäeva ei saadeta. Raskusastet (`difficulty`) praegu ei saadeta, seega kasutab server vaikimisi `keskmine` |
 | `jatka`, `peata`, `muudaKiirust`, `uusPaev` | `/resume`, `/pause`, `/speed`, `/next-day` |
 | `uuendaSeis(seis, toiming)` | Hinnavastuse seisu rakendamine; tagastab `false`, kui seis on vananenud |
 | `kuvaHind(hind, indeks)` | Kuvatava vara ja kasumi arvutamine nähtava hinnaga |

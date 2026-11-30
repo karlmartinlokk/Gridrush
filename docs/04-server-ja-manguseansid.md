@@ -68,7 +68,7 @@ Loeb küpsisest ainult tunnuse, ilma `seansid` sõnastikku vaatamata. Seda kasut
 
 1. Otsib `leia_mang()` abil olemasolevat mängu. Kui see leiti ja päringus on `only_if_missing: true`, tagastab olemasoleva seisu (`mang.seis()`) ning uut mängu ei alusta.
 2. Kui mängu pole, loeb küpsisest tunnuse. Kui `mangija_olemas(tunnus)` leiab selle tunnusega rea tabelist `games`, kasutatakse sama tunnust edasi; muidu luuakse uus `secrets.token_urlsafe(32)`. Seejärel luuakse `Kauplemismang(player_id=tunnus)`.
-3. Kutsub `mang.alusta()` ilma kuupäevata – **mängupäeva valib alati server**, päringu `date` välja ei loeta.
+3. Kutsub `mang.alusta(andmed.get("difficulty", "keskmine"))` – brauser saab valida ainult raskusastme, **mängupäeva valib alati server** ja päringu `date` välja ei loeta. Tundmatu raskusaste annab vastuse 400.
 4. Alles eduka alustamise järel kutsub uue mänguobjekti korral `loo_seanss(mang)`. Kui `alusta()` viskab vea (nt andmebaasis pole sobivat päeva), seanssi ei salvestata.
 
 Kui mäng oli juba olemas ja `only_if_missing` puudub, alustab `alusta()` samal objektil uue mängu: eelmise mängu viimane seis salvestatakse, luuakse uus `game_id` ning raha, akud ja generaatorid lähtestatakse (vt [kauplemine](05-kauplemisloogika.md)).
@@ -110,7 +110,7 @@ See funktsioon teisendab Pythoni objekti `json.dumps(..., ensure_ascii=False).en
 | `GET` | `/api/demo/state` | `mang.seis()` | Olemasoleva mängu seisu tagastamine; seansi puudumisel `{"active": false}` |
 | `GET` | `/api/demo/prices` | `mang.hinnad_nahtavad()` | Ainult juba avanenud hindade ja ajakohase seisu väljastamine; seansi puudumisel 403 |
 | `GET` | `/api/stats?scope=all\|game` | `loe_statistika()`, `loe_saavutused()` | Mängija statistika ja saavutused (vt [statistika](10-statistika-ja-saavutused.md)) |
-| `POST` | `/api/demo/start` | `alusta_mang(andmed)` → `mang.alusta()` | Uue mängu alustamine; seansi puudumisel luuakse mäng ja küpsis |
+| `POST` | `/api/demo/start` | `alusta_mang(andmed)` → `mang.alusta(difficulty)` | Uue mängu alustamine; seansi puudumisel luuakse mäng ja küpsis |
 | `POST` | `/api/demo/reset` | `lopeta_mang()` | Mängu eemaldamine serveri mälust |
 | `POST` | `/api/demo/trade` | `mang.tehing(action, quantity)` | Ostu- või müügikorralduse loomine |
 | `POST` | `/api/demo/cancel-order` | `mang.tuhista_korraldus()` | Ootel korralduse täitmata osa tühistamine |
@@ -132,7 +132,7 @@ POST-päringu keha peab alati olema JSON-objekt, ka siis, kui välju pole vaja (
 
 | Teekond | Päringu väljad | Edukas vastus |
 |---|---|---|
-| `start` | `only_if_missing` (valikuline, tõeväärtus) | Mänguseis (`_seis()`) |
+| `start` | `only_if_missing` (valikuline, tõeväärtus), `difficulty` (valikuline: `"kerge"`, `"keskmine"` või `"raske"`, vaikimisi `"keskmine"`) | Mänguseis (`_seis()`) |
 | `reset` | – | `{"active": false}` |
 | `trade` | `action`: `"buy"` / `"sell"`, `quantity`: MWh | Mänguseis + `message` + `achievements` |
 | `cancel-order` | – | Mänguseis + `message` |
@@ -148,13 +148,13 @@ Mänguseisu väljad on kirjeldatud [kauplemisloogika](05-kauplemisloogika.md) pe
 
 ## 7. Näited päringutest
 
-Uue mängu alustamine (server valib sobiva juhusliku päeva):
+Uue mängu alustamine (server valib raskusastmele vastava juhusliku päeva):
 
 ```http
 POST /api/demo/start
 Content-Type: application/json
 
-{}
+{"difficulty": "raske"}
 ```
 
 Ostu näide:
