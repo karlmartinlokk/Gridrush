@@ -99,7 +99,7 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .intro-option[data-difficulty="kerge"] {
@@ -112,7 +112,6 @@
 
 .intro-option:hover {
   border-color: var(--color-text-tertiary);
-  transform: translateY(-2px);
 }
 
 .intro-option:focus-visible {

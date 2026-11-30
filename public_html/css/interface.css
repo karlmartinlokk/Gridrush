@@ -312,6 +312,13 @@ main {
   white-space: pre-line;
   text-align: center;
   padding-bottom: 1rem;
+
+  /* Funktsioon pole veel valmis, seega näeb paneel välja nagu lukus poekaart. */
+  background-color: var(--color-bg-secondary);
+  border-color: var(--color-bg);
+  box-shadow: none;
+  color: color-mix(in srgb, var(--color-text-primary) 25%, transparent);
+  cursor: not-allowed;
 }
 
 .ri-setup {
@@ -346,6 +353,35 @@ main {
   text-align: center;
   font-size: 0.875rem;
   color: var(--color-text-secondary);
+}
+
+.ri-setup:not(.empty) .ri-setup-hint {
+  display: none;
+}
+
+/* Ilma generaatoriteta on päike ja tuul tumendatud ning vihje on nende peal keskel. */
+.ri-setup.empty .ri-setup-summary {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.ri-setup.empty .ri-setup-hint,
+.ri-setup.empty .ri-setup-sources {
+  grid-area: 2 / 1;
+}
+
+.ri-setup.empty .ri-setup-sources {
+  opacity: 0.15;
+  filter: grayscale(1);
+}
+
+.ri-setup.empty .ri-setup-hint {
+  z-index: 1;
+  align-self: center;
+  padding: 0 1rem;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  color: var(--color-text-primary);
 }
 
 .ri-setup-sources {

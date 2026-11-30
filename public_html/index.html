@@ -75,9 +75,9 @@
                         <div class="bar">
                             <div>
                                 <div class="graph-message">
-                                    <div id="graph-message-time"></div>
-                                    <div id="graph-message-price" data-trend="Stabiilne"> Laen hindu... </div>
-                                    <div id="graph-message-unit"> </div>
+                                    <span id="graph-message-price" data-trend="Stabiilne">Laen hindu...</span>
+                                    <span id="graph-message-unit"></span>
+                                    <span id="graph-message-change" data-trend="Stabiilne"></span>
                                 </div>
                                 <div id="stats"></div>
 
@@ -119,15 +119,16 @@
             <div class="buy-sell-container">
                 <button type="button" class="battery-sell-button">MÜÜ</button>
                 <div class="buy-sell-target">
-                    <span class="target-value">- €</span>                    <div class="target-picker">
-                        <button type="button" class="target-step-button" data-step="-10" aria-label="Vähenda 10 võrra">-</button>
-                        <button type="button" class="target-step-button small" data-step="-0.5" aria-label="Vähenda 0,5 võrra">-</button>
+                    <span class="target-value">- €</span>
+                    <div class="target-picker">
+                        <button type="button" class="target-step-button" data-step="-10" aria-label="Vähenda 10 võrra">−10</button>
+                        <button type="button" class="target-step-button" data-step="-0.5" aria-label="Vähenda 0,5 võrra">−0,5</button>
                         <div class="target-amount-wrapper">
                             <span class="target-amount">0</span>
                             <span class="target-unit">MWh</span>
                         </div>
-                        <button type="button" class="target-step-button small" data-step="0.5" aria-label="Suurenda 0,5 võrra">+</button>
-                        <button type="button" class="target-step-button" data-step="10" aria-label="Suurenda 10 võrra">+</button>
+                        <button type="button" class="target-step-button" data-step="0.5" aria-label="Suurenda 0,5 võrra">+0,5</button>
+                        <button type="button" class="target-step-button" data-step="10" aria-label="Suurenda 10 võrra">+10</button>
                     </div>
                 </div>
                 <button type="button" class="battery-buy-button">OSTA</button>
@@ -184,7 +185,7 @@
                 Automaatiseerimine 
                 (tulevikus)
             </div>
-            <div class="ri-setup">
+            <div class="ri-setup empty">
                 <div class="ri-setup-summary">
                     <h2 class="ri-setup-title">Taristu</h2>
                     <p class="ri-setup-hint">Osta poest generaatoreid, et passiivset tulu teenida.</p>

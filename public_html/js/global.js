@@ -28,6 +28,14 @@ async function saadaAPI(aadress, andmed = {}) {
 }
 
 
+// Vormindame arvu eesti vormingus (koma) kindla komakohtade arvuga.
+function vormindaNumber(arv, komakohti = 2) {
+    return Number(arv).toLocaleString('et-EE', {
+        minimumFractionDigits: komakohti,
+        maximumFractionDigits: komakohti
+    });
+}
+
 function vormindaEuro(summa) {
     if (summa == null) return '-';
 
@@ -91,8 +99,8 @@ function kuvaTaristu(s) {
     // Pausi ajal aeg ei liigu ja generaatorid ei tooda, seega peatame ka animatsioonid.
     kast.classList.toggle('paused', !s?.running);
 
-    // Poe vihjet näitame ainult siis, kui mängijal pole veel ühtegi generaatorit.
-    kast.querySelector('.ri-setup-hint').hidden = omatud.length > 0;
+    // Ilma generaatoriteta tumendame päikese ja tuule ning näitame nende peal poe vihjet.
+    kast.classList.toggle('empty', omatud.length === 0);
 
     // Nimivõimsused võtame serveri saadetud mudelitest, et need ühtiksid Pythoni andmetega.
     let paike = 0;
@@ -174,7 +182,7 @@ function kuvaParemPaneel(s) {
     }
 
     muutusElement.textContent =
-        `${muutus > 0 ? '+' : ''}${muutus.toFixed(1)}%`;
+        `${muutus > 0 ? '+' : ''}${vormindaNumber(muutus, 1)}%`;
 
     // Värv näitab, kas mängija on kasumis, kahjumis või nullis.
     if (muutus > 0) {

@@ -317,7 +317,7 @@ Kast `.ri-setup` on simulatsiooni-, töölaua- ja statistikalehe paremas paneeli
 
 Lisaks:
 
-- vihje „Osta poest generaatoreid…“ on nähtav ainult siis, kui `owned_generators` on tühi;
+- kui `owned_generators` on tühi, on Taristu kastis päikese ja tuule read tumendatud ning nende peal vihje „Osta poest generaatoreid…“ (klass `empty`);
 - rida saab klassi `producing` (juhe ja ikoon animeeruvad), kui selle tüübi praegune võimsus on üle 0;
 - tuuliku rootori kiirus `data-speed` tuleneb suhtest `praegune / nimivõimsus` (`rootoriKiirus()`): alla 0,25 on `slow`, alla 0,5 `medium`, muidu `fast`. Kasutatakse kolme astet, sest animatsiooni kestuse pidev muutmine paneks rootori hüppama;
 - kui `running` on väär (paus, päev läbi või mängu pole), saab kast klassi `paused` ja animatsioonid peatuvad.

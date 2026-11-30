@@ -86,3 +86,9 @@ introValikud.forEach(nupp => {
 
 introTagasi.addEventListener('click', introTagasiSamm);
 introEdasi.addEventListener('click', introJargmineSamm);
+
+// Ilma raskusastet valimata ei saa mängu alustada, seega Esc tutvustust ei sulge.
+introDialoog.addEventListener('cancel', event => event.preventDefault());
+introDialoog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') event.preventDefault();
+});

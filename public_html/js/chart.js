@@ -54,11 +54,21 @@ let kiirus = 1;
 const kiiruseNupud = document.querySelectorAll(".speed-buttons button");
 
 // Leiame HTML-ist vajalikud elemendid.
-const teadeAeg = document.getElementById("graph-message-time");
 const teade = document.getElementById("graph-message-price");
 const teadeUhikud = document.getElementById("graph-message-unit");
+const teadeMuutus = document.getElementById("graph-message-change");
+const hinnaRida = document.querySelector(".graph-message");
 const stats = document.getElementById("stats");
 const paevadeLoendur = document.getElementById("day-count");
+
+// Viimane kuvatud hinnapunkt, et vilgutada ainult uue punkti ilmumisel.
+let viimaneKuvatudIndeks = -1;
+
+// Kas eelmises hinnavastuses oli ootel korraldus (saavutuste kontrolliks).
+let oliOotelKorraldus = false;
+
+// Mängu ajal kontrollime saavutusi ka regulaarselt, nt vara väärtuse tipu jaoks.
+const SAAVUTUSTE_KONTROLL_MS = 10000;
 
 const playPauseNupp = document.getElementById("play-pause");
 
@@ -67,6 +77,21 @@ const paevaLopuKate = document.getElementById("day-end-overlay");
 
 // Uue mängu esimese päeva eel graafikut kattev kiht.
 const alguseKate = document.getElementById("day-start-overlay");
+
+// Need alad tumendatakse (CSS: main [inert]) ja lukustatakse, kuni esimene päev pole alanud.
+const alguseOotelAlad = document.querySelectorAll(
+    ".page-title, .simulation-graph .bar, .buy-sell-container, .event-container, .right-interface"
+);
+
+
+// Näitame või peidame alguse katte ja tumendame ülejäänud lehe.
+function naitaAlguseKatet(nahtav) {
+    alguseKate.hidden = !nahtav;
+
+    alguseOotelAlad.forEach(ala => {
+        ala.inert = nahtav;
+    });
+}
 
 
 // Serveri viimase kinnitatud mängukella andmed.
@@ -153,12 +178,12 @@ window.synkroniseeriManguseis = seis => {
 };
 
 
-// Kuvame tühja graafiku teate, kuni mängija vajutab Play.
+// Mängu puudumisel (intro on ees) jääb hinnarida tühjaks.
 function kuvaOotel() {
-    teadeAeg.textContent = "";
-    teade.textContent = "Vajuta Play";
+    teade.textContent = "";
     teade.dataset.trend = 'Stabiilne';
     teadeUhikud.textContent = "";
+    teadeMuutus.textContent = "";
     stats.textContent = "";
 }
 
@@ -442,6 +467,39 @@ function uuendaNupud() {
 }
 
 
+// Näitame hinna muutust eelmisest punktist, nt "▼ 0,52 (−4,3%)".
+function kuvaHinnaMuutus(vahe) {
+    if (hetkeIndeks === 0) {
+        teadeMuutus.textContent = "";
+        return;
+    }
+
+    const eelmine = hinnad[hetkeIndeks - 1].price;
+    const nool = vahe > 0 ? '▲' : vahe < 0 ? '▼' : '■';
+    let tekst = `${nool} ${vormindaNumber(Math.abs(vahe))}`;
+
+    // Nulli lähedase või negatiivse eelmise hinna puhul pole protsent mõistlik.
+    if (eelmine > 0) {
+        const mark = vahe > 0 ? '+' : vahe < 0 ? '−' : '';
+        tekst += ` (${mark}${vormindaNumber(Math.abs(vahe / eelmine * 100), 1)}%)`;
+    }
+
+    teadeMuutus.textContent = tekst;
+    teadeMuutus.dataset.trend = teade.dataset.trend;
+}
+
+
+function vilgutaHinda(vahe) {
+    hinnaRida.classList.remove('flash-up', 'flash-down');
+
+    if (vahe === 0 || hetkeIndeks === 0) return;
+
+    // Klassi uuesti lisamiseks peab brauser vahepeal paigutuse arvutama.
+    void hinnaRida.offsetWidth;
+    hinnaRida.classList.add(vahe > 0 ? 'flash-up' : 'flash-down');
+}
+
+
 // Uuendame graafikut ja seni nähtud hindade statistikat.
 function kuvaSeis() {
     if (!chart || hinnad.length === 0) {
@@ -454,14 +512,9 @@ function kuvaSeis() {
     if (!Number.isFinite(praegune?.price)) return;
 
     // Leiame praeguse hinna muutuse võrreldes eelmisega.
-    const vahe = () => {
-        if (hetkeIndeks === 0) {
-            return 0;
-        }
-
-        const eelmine = hinnad[hetkeIndeks - 1];
-        return praegune.price - eelmine.price;
-    };
+    const vahe = hetkeIndeks === 0
+        ? 0
+        : praegune.price - hinnad[hetkeIndeks - 1].price;
 
     // Lisame graafikule praeguse hinnapunkti.
     chart.data.datasets[0].data[hetkeIndeks] =
@@ -484,27 +537,25 @@ function kuvaSeis() {
     const keskmine = summa / nahtudHinnad.length;
 
     stats.textContent =
-        `Min ${min.toFixed(2)} ` +
-        `Max ${max.toFixed(2)} ` +
-        `Keskmine ${keskmine.toFixed(2)} €/MWh`;
+        `Min ${vormindaNumber(min)} ` +
+        `Max ${vormindaNumber(max)} ` +
+        `Keskmine ${vormindaNumber(keskmine)} €/MWh`;
 
-    // Kuvame hetkehinna ja Eesti kohaliku kellaaja.
-    teadeAeg.textContent = `${kell(praegune.timestamp)} |`;
-
-    teade.textContent = praegune.price.toFixed(2);
+    // Kuvame hetkehinna.
+    teade.textContent = vormindaNumber(praegune.price);
 
     // Määrame hinna tõusu, languse või stabiilsuse.
-    if (vahe() === 0) {
-        teade.dataset.trend = 'Stabiilne';
+    teade.dataset.trend =
+        vahe > 0 ? 'Tõuseb' : vahe < 0 ? 'Langeb' : 'Stabiilne';
 
-    } else if (vahe() < 0) {
-        teade.dataset.trend = 'Langeb';
+    teadeUhikud.textContent = "€/MWh";
+    kuvaHinnaMuutus(vahe);
 
-    } else if (vahe() > 0) {
-        teade.dataset.trend = 'Tõuseb';
+    // Vilgutame ainult uue punkti ilmumisel, mitte iga ümberjoonistuse ajal.
+    if (hetkeIndeks !== viimaneKuvatudIndeks) {
+        viimaneKuvatudIndeks = hetkeIndeks;
+        vilgutaHinda(vahe);
     }
-
-    teadeUhikud.textContent = " €/MWh";
 
     // Raha, aku ja kasum uuenevad kohapeal vastavalt nähtavale hinnale.
     // See ei saada serverile päringut; tehinguhinna määrab Python.
@@ -543,6 +594,9 @@ async function kinnitaPaevaLopp() {
             // Server kinnitas päeva lõpu.
             paevLabi = true;
             avaPaevaLopuTeavitus();
+
+            // Päeva lõpus salvestatakse päeva kasum, mis võib avada saavutuse.
+            void kontrolliSaavutusi();
 
         } else if (seis.running) {
             // Server ei ole veel päeva lõppu jõudnud.
@@ -598,6 +652,15 @@ async function kysiNahtavadHinnad() {
     if (andmed.order_notice) {
         window.kauplemine?.teata(andmed.order_notice);
     }
+
+    // Korralduse osad täituvad mängukella käies, seega võis selle lõpus mõni saavutus avaneda.
+    const ootel = Boolean(andmed.state?.pending_order);
+
+    if (oliOotelKorraldus && !ootel) {
+        void kontrolliSaavutusi();
+    }
+
+    oliOotelKorraldus = ootel;
 
     return andmed;
 }
@@ -851,7 +914,7 @@ async function alustaGraafik({ automaatne = false, raskus = null } = {}) {
             seis.day_number === 1 &&
             seis.index === 0
         ) {
-            alguseKate.hidden = false;
+            naitaAlguseKatet(true);
             window.kauplemine.teata(
                 'Mäng on valmis. Alusta esimest päeva.'
             );
@@ -870,7 +933,7 @@ async function alustaGraafik({ automaatne = false, raskus = null } = {}) {
         seis = await window.kauplemine.jatka();
 
         synkroniseeriKell(seis);
-        alguseKate.hidden = true;
+        naitaAlguseKatet(false);
 
         // Kohalik taimer ainult joonistab hinnapunkte.
         // Iga punkti kohta ei tehta serveripäringut.
@@ -970,7 +1033,6 @@ async function laadiGraafik(paev) {
     // Tuvastame, milline laadimispäring on kõige uuem.
     const praeguneParing = ++paringuNumber;
 
-    teadeAeg.textContent = "";
     teade.textContent = "Laen hindu...";
     teadeUhikud.textContent = "";
     stats.textContent = "";
@@ -1135,6 +1197,9 @@ async function laadiGraafik(paev) {
                     responsive: true,
                     maintainAspectRatio: false,
 
+                    // Telgede arvud eesti vormingus (koma).
+                    locale: 'et-EE',
+
                     // Uue punkti ilmumisel kasutame sujuvat animatsiooni.
                     animations: {
                         x: {
@@ -1233,7 +1298,6 @@ async function laadiGraafik(paev) {
             return false;
         }
 
-        teadeAeg.textContent = "";
         teade.textContent = `Viga: ${viga.message}`;
         teadeUhikud.textContent = "";
 
@@ -1268,6 +1332,10 @@ playPauseNupp.addEventListener(
 document.getElementById('next-day-button').addEventListener(
     'click', alustaUutPaeva
 );
+
+setInterval(() => {
+    if (taimer !== null) void kontrolliSaavutusi();
+}, SAAVUTUSTE_KONTROLL_MS);
 
 // Esimene päev käivitub alguse kattele vajutades.
 alguseKate.addEventListener('click', () => {
