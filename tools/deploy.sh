@@ -23,12 +23,4 @@ cd "$REPO"
 .venv/bin/python3 -c "from gridrush.statistics import loo_tabelid; loo_tabelid()"
 .venv/bin/python3 -m tools.sync_prices status
 
-if command -v getenforce >/dev/null && [ "$(getenforce)" = "Enforcing" ]; then
-    chmod o+x "$HOME"
-    chmod -R o+rX "$REPO" "$SIHT"
-    chcon -R -t httpd_user_content_t "$REPO"
-    chcon -R -t httpd_user_script_exec_t "$REPO/.venv/bin"
-    chcon -t httpd_user_script_exec_t "$API"
-fi
-
 echo "Valmis: $SIHT"

@@ -31,27 +31,6 @@ def saada(status, andmed, lisapaised=()):
 def main():
     sys.path.insert(0, str(JUUR))
 
-    andmekaust = JUUR / "data"
-    if not os.access(andmekaust, os.W_OK):
-        # first.cs.ut.ee: veebiserver ei saa /home kausta kirjutada, seega kasutame httpd privaatset /tmp kausta
-        import shutil
-        import gridrush.db
-        import gridrush.sessions
-        tmp = Path("/tmp/gridrush")
-        tmp.mkdir(exist_ok=True)
-        hinnad = tmp / "gridrush.sqlite3"
-        if not hinnad.exists():
-            ajutine = tmp / f"gridrush.sqlite3.{os.getpid()}"
-            shutil.copy(andmekaust / "gridrush.sqlite3", ajutine)
-            try:
-                os.link(ajutine, hinnad)
-            except FileExistsError:
-                pass
-            finally:
-                ajutine.unlink()
-        gridrush.db.DB_PATH = hinnad
-        gridrush.sessions.SEANSSIDE_PATH = tmp / "sessions.sqlite3"
-
     from gridrush.api import MAX_PIKKUS, kasitle, kupsis
     from gridrush.statistics import loo_tabelid
 
