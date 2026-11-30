@@ -134,8 +134,29 @@
                 </div>
                 <button type="button" class="battery-buy-button">OSTA</button>
             </div>
+            <div class="event-arrow" aria-hidden="true" hidden>
+                <svg viewBox="0 0 24 24">
+                    <defs>
+                        <filter id="event-arrow-edge">
+                            <feGaussianBlur in="SourceAlpha" stdDeviation="1" result="hagu"/>
+                            <feComposite in="SourceAlpha" in2="hagu" operator="out" result="serv"/>
+                            <feFlood flood-color="#82602A"/>
+                            <feComposite in2="serv" operator="in" result="varvitudServ"/>
+                            <feMerge>
+                                <feMergeNode in="SourceGraphic"/>
+                                <feMergeNode in="varvitudServ"/>
+                            </feMerge>
+                        </filter>
+                    </defs>
+                    <path d="M12 21 3.5 11.5H9V3h6v8.5h5.5z" filter="url(#event-arrow-edge)"/>
+                </svg>
+            </div>
             <div class="event-container">
-                <div class="random-event" aria-live="polite"></div>
+                <h2 class="event-title">Uudised</h2>
+                <div class="event-body">
+                    <div class="random-event" aria-live="polite"></div>
+                    <p class="event-placeholder">Elektribörsi uudistes on vaikus...</p>
+                </div>
             </div>
         </div>
         

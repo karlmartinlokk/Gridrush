@@ -11,7 +11,8 @@ Mänguseis ise (raha, aku, generaatorid, kell) elab serveri mälus objektis `Kau
 | `gridrush/game.py` | Kutsub `loo_mang` (meetodis `alusta()`) ja `salvesta_seis` (meetodi `_salvesta_ajalugu` kaudu) |
 | `tools/dev_server.py` | `GET /api/stats`; lisab saavutused ka tehingu ja uue päeva vastusesse |
 | `public_html/stats.html`, `js/stats.js` | Statistikaleht: graafikud, kaardid, saavutused, tehingute tabel |
-| `public_html/js/global.js` | Saavutuste hüpikteated (`kasitleSaavutusi`, `kontrolliSaavutusi`) ja ikoonide kaart `achievementIcons` |
+| `public_html/js/global.js` | Uute saavutuste tuvastamine (`kasitleSaavutusi`, `kontrolliSaavutusi`) ja ikoonide kaart `achievementIcons` |
+| `public_html/js/popup.js`, `css/popup.css` | Saavutuse hüpikakna kuvamine (`naitaSaavutust`) |
 
 Mängija tunnus `player_id` on sama väärtus, mis küpsises `gridrush_session` (eluiga `KUPSISE_KESTUS` = 365 päeva). `alusta_mang()` kasutab olemasolevat tunnust uuesti ainult siis, kui `mangija_olemas(tunnus)` leiab tabelist `games` vähemalt ühe rea. Muul juhul luuakse uus juhuslik tunnus `secrets.token_urlsafe(32)` abil.
 
@@ -195,7 +196,7 @@ Mõne saavutuse `id` ei vasta enam eesmärgile (nt `trades_10` nõuab 50 periood
 
 ## 7. Statistikaleht – `stats.html` ja `stats.js`
 
-**Andmete laadimine.** `laadiStatistika()` küsib `GET /api/stats?scope=<valik>`. Valik `#stats-scope` on vaikimisi **„Praegune mäng“** (`game`), teine võimalus on „Kogu ajalugu“ (`all`). Leht laadib andmed pärast fondi „Nata Sans“ laadimist, valiku muutmisel ja iga 5 sekundi järel, kui vaheleht on nähtav (`document.hidden`). Loendur `paringuNumber` jätab kõrvale vastuse, mis saabub pärast uuemat päringut. Vea teade kuvatakse elemendis `#stats-status`.
+**Andmete laadimine.** `laadiStatistika()` küsib `GET /api/stats?scope=<valik>`. Valik `#stats-scope` on vaikimisi **„Praegune mäng“** (`game`), teine võimalus on „Kogu ajalugu“ (`all`). Leht laadib andmed pärast fondi „Nata Sans“ laadimist, valiku muutmisel ja iga 5 sekundi järel, kui vaheleht on nähtav (`document.hidden`). Loendur `paringuNumber` jätab kõrvale vastuse, mis saabub pärast uuemat päringut. Laadimise ajal eraldi teadet ei näidata; vea korral tuleb hüpikteade `Viga: …`.
 
 **Graafikud** (Chart.js 4, CDN-ist). Nupud `.chart-buttons` vahetavad kahe lõuendi vahel. Kui `daily_history` on tühi, on näha kohatäide „Graafikute kuvamiseks lõpeta esimene mängupäev“.
 
@@ -221,22 +222,22 @@ Kasumiväljad värvitakse `kuvaKasum` abil (klass `stats-positive` / `stats-nega
 
 **Tehingute ajalugu** (`kuvaTehingud`). Tabel näitab viimast 100 osatehingut veergudega Päev, Aeg, Tegevus (Ost/Müük), Kogus, Hind ja Raha muutus. Aeg on `created_at` ehk salvestamise **päris** aeg (`Intl.DateTimeFormat`, `Europe/Tallinn`), mitte ajaloolise hinnaperioodi aeg.
 
-## 8. Saavutuste hüpikteated – `global.js`
+## 8. Saavutuste hüpikteated – `global.js` ja `popup.js`
 
 `kasitleSaavutusi(saavutused)` võrdleb avatud saavutuste ID-sid brauseri `localStorage` võtmega `gridrush-unlocked` (`SAAVUTUSTE_VOTI`):
 
 1. `loeTeadaolevad()` loeb salvestatud ID-de massiivi. Puuduva või vigase väärtuse korral tagastab `null`.
-2. Kui salvestatud massiiv on olemas, näidatakse iga uue ID kohta `naitaSaavutust(saavutus)`.
+2. Kui salvestatud massiiv on olemas, näidatakse iga uue ID kohta `naitaSaavutust(saavutus)` (`popup.js`).
 3. `salvestaTeadaolevad()` kirjutab praegu avatud ID-d tagasi.
 
-Esimesel korral (võti puudub) teateid ei näidata, vaid salvestatakse ainult lähteseis. Nii ei tule vanade saavutuste teateid korraga. `localStorage` vead püütakse kinni: kui salvestus pole kättesaadav, tagastab `loeTeadaolevad()` `null` ja teateid lihtsalt ei tule. Teade lisatakse konteinerisse `.popup-container` (`aria-live="polite"`). 8 sekundi pärast saab see klassi `leaving` ja eemaldub pärast animatsiooni (`animationend`).
+Esimesel korral (võti puudub) teateid ei näidata, vaid salvestatakse ainult lähteseis. Nii ei tule vanade saavutuste teateid korraga. `localStorage` vead püütakse kinni: kui salvestus pole kättesaadav, tagastab `loeTeadaolevad()` `null` ja teateid lihtsalt ei tule. Teade lisatakse konteinerisse `.popup-container` (`aria-live="polite"`), mida kasutavad ka tavalised mänguteated ([07](07-hinnagraafik-ja-frontend.md)). 8 sekundi (`SAAVUTUSE_KESTUS`) pärast saab see klassi `leaving` ja eemaldub pärast animatsiooni (`animationend`).
 
 | Leht | Millal kontrollitakse |
 |---|---|
 | `index.html` | Lehe laadimisel `kontrolliSaavutusi()` (`/api/stats?scope=all`); pärast `/api/demo/trade` ja `/api/demo/next-day` vastust `kauplemiseAPI` kaudu (`trading.js`). Lisaks kutsub `chart.js` `kontrolliSaavutusi()` välja siis, kui ootel korraldus täitub (`pending_order` kaob hinnapäringu vastusest), päeva lõpus (`kinnitaPaevaLopp`) ning mängu ajal iga 10 s järel (`SAAVUTUSTE_KONTROLL_MS`). Need on vajalikud, sest korralduse osad, vara väärtuse tipp ja päeva kasum salvestatakse mängukella uuenemisel, mille vastused (`/api/demo/prices`, `/api/demo/state`) saavutusi ei sisalda |
 | `setup.html` | Lehe laadimisel `kontrolliSaavutusi()` |
 | `stats.html` | Iga `laadiStatistika()` järel (ka 5 s intervalliga). `kontrolliSaavutusi` jäetakse vahele, sest `laadiStatistika` on olemas |
-| `info.html` | Ei kontrollita, sest `global.js` pole lehele lisatud |
+| `info.html` | Ei kontrollita, sest `global.js` pole lehele lisatud (`popup.js` on, kuid ainult lähtestuse teadete jaoks) |
 
 Kell võib ootel korralduse osi täita ka tehingupäringute vahel. Selle tulemusel avanenud saavutuse teade tuleb järgmise tehingu või uue päeva vastusega, lehe laadimisel või statistikalehe järgmise päringuga.
 

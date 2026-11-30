@@ -4,6 +4,7 @@
 let manguseis = null;
 let kuvatudSundmus = null;
 let korralduseTeade = null;
+let nooleTaimer = null;
 let kogus = 1;
 let paringKaib = false;
 let eelvaade = null;
@@ -54,6 +55,14 @@ function sundmuseMoju(sundmus) {
     };
 }
 
+// Sündmuse ikoonid: hinnatõus, hinnalangus, raha ja kindel hind.
+const SUNDMUSE_IKOONID = {
+    tous: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+    langus: '<path d="M3 7l6 6 4-4 8 8"/><path d="M14 17h7v-7"/>',
+    raha: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5a4 4 0 1 0 0 7"/><path d="M7.5 11h6M7.5 13h6"/>',
+    kindel_hind: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'
+};
+
 // Kuvame juhusliku sündmuse sündmuste kaardil.
 function kuvaSundmus(sundmus) {
     const plokk = leia('.random-event');
@@ -64,18 +73,50 @@ function kuvaSundmus(sundmus) {
     }
 
     const moju = sundmuseMoju(sundmus);
+    const suund = moju.tous ? 'tous' : 'langus';
+
+    const ikoon = document.createElement('div');
+    ikoon.className = `random-event-icon ${suund}`;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = SUNDMUSE_IKOONID[sundmus.tyyp === 'hind' ? suund : sundmus.tyyp] ?? '';
+    ikoon.append(svg);
+
+    const tekst = document.createElement('div');
+    tekst.className = 'random-event-text';
     const read = [
         ['random-event-name', sundmus.nimi],
         ['random-event-description', sundmus.kirjeldus],
-        [`random-event-impact ${moju.tous ? 'tous' : 'langus'}`, moju.tekst]
+        [`random-event-impact ${suund}`, moju.tekst]
     ];
 
-    read.forEach(([klass, tekst]) => {
+    read.forEach(([klass, sisu]) => {
         const rida = document.createElement('span');
         rida.className = klass;
-        rida.textContent = tekst;
-        plokk.append(rida);
+        rida.textContent = sisu;
+        tekst.append(rida);
     });
+
+    // Sama ikoon mõlemal pool hoiab teksti visuaalselt keskel.
+    plokk.append(ikoon, tekst, ikoon.cloneNode(true));
+}
+
+// Näitab sündmuse kaardi kohal mõne sekundi jooksul põrkavat noolt.
+function naitaSundmuseNoolt() {
+    const nool = leia('.event-arrow');
+
+    clearTimeout(nooleTaimer);
+    nool.classList.remove('leaving');
+    nool.hidden = false;
+
+    nooleTaimer = setTimeout(() => {
+        nool.classList.add('leaving');
+        nooleTaimer = setTimeout(() => {
+            nool.hidden = true;
+            nool.classList.remove('leaving');
+        }, 400);
+    }, 6000);
 }
 
 // Vormindab MWh koguse, nt 2,25.
@@ -476,6 +517,7 @@ kuvaHind: (hind, indeks) => {
 
             if (tunnus !== kuvatudSundmus) {
                 kuvaSundmus(sundmus);
+                naitaSundmuseNoolt();
                 kuvatudSundmus = tunnus;
             }
         } else {

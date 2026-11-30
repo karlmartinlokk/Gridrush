@@ -6,7 +6,7 @@ Elektrihindade mängus on ajahetk osa mängureeglitest: see määrab, milline hi
 
 Serveri mängukella loogika on klassis `gridrush/game.py::Kauplemismang`. Brauseripoolne vastavus on `public_html/js/chart.js` funktsioonides `synkroniseeriKell`, `praeguneManguaeg`, `kaivitaTaimer` ja `lisaPunkt`.
 
-Kell ei ole ainult hinnaosuti: perioodi vahetumisel täidab server ka ootel ostu- või müügikorralduse järgmise osa ([kauplemisloogika](05-kauplemisloogika.md)) ja müüb generaatorite toodangu ([akud ja generaatorid](09-akud-ja-generaatorid.md)).
+Kell ei ole ainult hinnaosuti: perioodi vahetumisel täidab server ka ootel ostu- või müügikorralduse järgmise osa ([kauplemisloogika](05-kauplemisloogika.md)), müüb generaatorite toodangu ([akud ja generaatorid](09-akud-ja-generaatorid.md)) ja rakendab päeva juhusliku sündmuse ([juhuslikud sündmused](11-juhuslikud-sundmused.md)).
 
 ## 2. Ajamudeli konstandid
 
@@ -65,6 +65,8 @@ uus_indeks = min(len(hinnad) - 1, int(mangitud_sekundid / 1.875))
 
 iga vahepeal alanud perioodi i jaoks (eelmine_indeks + 1 … uus_indeks):
     indeks = i
+    kui päeva sündmus on planeeritud ja i >= selle periood:
+        _rakenda_sundmus()             # muudab hindu või raha, vt dokument 11
     _arvesta_generaatorite_myyk()      # müüb lõppenud perioodide toodangu
     _taida_ootel_korraldus()           # korralduse järgmine osa perioodi i hinnaga
     jäta meelde suurim vara väärtus (tipp)
@@ -154,7 +156,7 @@ Keskmisel raskusastmel tuleb seega umbes iga neljas-viies päev raske vahemikust
 
 Raskusaste kehtib terve mängu ja seda saab muuta ainult uue mängu alustamisel. Kuna vahemik on kindel, ei saa amplituud päevast päeva triivida.
 
-**Esimese päeva** valib `alusta(raskus)`: kontrollib, et raskusaste on `kerge`, `keskmine` või `raske` (muidu `ManguViga`), valib päeva `vali_paev(RASKUSASTMED[raskus]["algus"], amplituudid)` abil ning salvestab `self.raskus` ja `self.mangitud_paevad = [paev]`. Server võtab raskusastme päringu väljast `difficulty` (vaikimisi `keskmine`). Brauser kuupäeva ei saada ja `/api/demo/start` ei edasta päringu `date` välja (vt [server](04-server-ja-manguseansid.md)).
+**Esimese päeva** valib `alusta(raskus)`: kontrollib, et raskusaste on `kerge`, `keskmine` või `raske` (muidu `ManguViga`), valib päeva `vali_paev(RASKUSASTMED[raskus]["algus"], amplituudid)` abil ning salvestab `self.raskus` ja `self.mangitud_paevad = [paev]` ning planeerib päeva juhusliku sündmuse. Server võtab raskusastme päringu väljast `difficulty` (vaikimisi `keskmine`). Brauser kuupäeva ei saada ja `/api/demo/start` ei edasta päringu `date` välja (vt [server](04-server-ja-manguseansid.md)).
 
 **Järgmise päeva** valib `uus_paev()`. Selle eeldus on `paev_labi = True`. Seejärel:
 
@@ -166,7 +168,9 @@ Raskusaste kehtib terve mängu ja seda saab muuta ainult uue mängu alustamisel.
 6. Suurendatakse `paevade_arv` väärtust ühe võrra.
 7. **Raha, aku energia, ostetud ja aktiivne aku, generaatorid ning mängukiirus säilivad.**
 
-Kasutajaliides (`alustaUutPaeva()`) laeb pärast seda uue päeva graafiku, käivitab serveri kella `jatka()` kaudu uuesti ja näitab teadet `Algas uus mängupäev: <kuupäev>`.
+Lisaks planeeritakse uue päeva juhuslik sündmus (`planeeri_paevane_sundmus()`) ja eelmise päeva sündmus nullitakse.
+
+Kasutajaliides (`alustaUutPaeva()`) laeb pärast seda uue päeva graafiku ja käivitab serveri kella `jatka()` kaudu uuesti.
 
 ## 8. Brauseripoolne kella sünkroniseerimine
 

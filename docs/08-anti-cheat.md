@@ -128,7 +128,7 @@ Vara väärtuse ja kasumiprotsendi arvutab samuti server; brauseri `kuvaHind` te
 
 ### Ajaloolised hinnad on avalikud
 
-Eleringi hinnad on ajaloolised avalikud andmed. Kui mängija teab päeva, võib ta teoreetiliselt leida kogu hinnajada väljastpoolt mängu. Kasutajaliides näitab kuupäeva päevavahetusel teatena `Algas uus mängupäev: <kuupäev>`. Järgmine päev valitakse juhuslikult raskusastme amplituudivahemikust (`uus_paev()`), seega järgmise päeva kuupäeva ette ei tea, kuid praeguse päeva kuupäeva järgi saab hinnad väljastpoolt mängu üles otsida. Anti-cheat **ei saa muuta avalikke ajaloolisi andmeid saladuseks**; see kaitseb eeskätt Gridrushi enda API-t.
+Eleringi hinnad on ajaloolised avalikud andmed. Kui mängija teab päeva, võib ta teoreetiliselt leida kogu hinnajada väljastpoolt mängu. Kasutajaliides kuupäeva ei näita, kuid see on olemas API vastustes (`date`) ja seega DevToolsis nähtav. Järgmine päev valitakse juhuslikult raskusastme amplituudivahemikust (`uus_paev()`), seega järgmise päeva kuupäeva ette ei tea, kuid praeguse päeva kuupäeva järgi saab hinnad väljastpoolt mängu üles otsida. Juhusliku sündmuse muudetud hindu väljastpoolt mängu siiski ei leia ([11](11-juhuslikud-sundmused.md)). Anti-cheat **ei saa muuta avalikke ajaloolisi andmeid saladuseks**; see kaitseb eeskätt Gridrushi enda API-t.
 
 ### Kuupäevavalik ja Reset
 
