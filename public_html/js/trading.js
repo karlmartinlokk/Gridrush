@@ -2,6 +2,7 @@
 // Autorid: Mathias Mander, Karl-Martin Lokk
 
 let manguseis = null;
+let kuvatudSundmus = null;
 let kogus = 1;
 let paringKaib = false;
 let eelvaade = null;
@@ -13,9 +14,68 @@ let toiminguNumber = 0;
 
 // Leiame kasutajaliidese elemendid.
 const leia = valija => document.querySelector(valija);
-const teata = tekst => leia('.event-container').textContent = tekst;
+const teata = tekst => leia('.event-message').textContent = tekst;
 const sammuNupud = document.querySelectorAll('.target-step-button');
 
+
+// Muudab sündmuse kestuse perioodidest mänguajaks (1 periood = 15 min).
+function sundmuseKestus(kestus) {
+    const minutid = kestus * 15;
+    return minutid >= 60 ? `${minutid / 60} h` : `${minutid} min`;
+}
+
+// Koostab sündmuse mõju kirjelduse ja suuna.
+function sundmuseMoju(sundmus) {
+    const v = sundmus.vaartus;
+
+    if (sundmus.tyyp === 'raha') {
+        const protsent = (Math.abs(v) * 100).toLocaleString('et-EE');
+        const mark = v > 0 ? '+' : '−';
+        return {
+            tekst: `Raha ${mark}${vormindaEuro(Math.abs(sundmus.summa))} (${mark}${protsent}%)`,
+            tous: v > 0
+        };
+    }
+
+    if (sundmus.tyyp === 'hind') {
+        const protsent = Math.round((v - 1) * 100);
+        return {
+            tekst: `Hinnad ${protsent > 0 ? '+' : '−'}${Math.abs(protsent)}% ` +
+                `${sundmuseKestus(sundmus.kestus)} jooksul`,
+            tous: v > 1
+        };
+    }
+
+    return {
+        tekst: `Hind ${v < 0 ? '−' : ''}${Math.abs(v)} €/MWh ` +
+            `${sundmuseKestus(sundmus.kestus)} jooksul`,
+        tous: v >= 0
+    };
+}
+
+// Kuvame juhusliku sündmuse sündmuste kaardil.
+function kuvaSundmus(sundmus) {
+    const plokk = leia('.random-event');
+    plokk.replaceChildren();
+
+    if (!sundmus) {
+        return;
+    }
+
+    const moju = sundmuseMoju(sundmus);
+    const read = [
+        ['random-event-name', sundmus.nimi],
+        ['random-event-description', sundmus.kirjeldus],
+        [`random-event-impact ${moju.tous ? 'tous' : 'langus'}`, moju.tekst]
+    ];
+
+    read.forEach(([klass, tekst]) => {
+        const rida = document.createElement('span');
+        rida.className = klass;
+        rida.textContent = tekst;
+        plokk.append(rida);
+    });
+}
 
 // Kuvame serverist saadud mänguseisu.
 function kuvaKauplemine() {
@@ -359,6 +419,19 @@ kuvaHind: (hind, indeks) => {
         }
 
         manguseis = uusSeis;
+
+        if (uusSeis.event) {
+            const sundmus = uusSeis.event;
+            const tunnus = `${uusSeis.day_number}:${uusSeis.date}:${sundmus.id}`;
+
+            if (tunnus !== kuvatudSundmus) {
+                kuvaSundmus(sundmus);
+                kuvatudSundmus = tunnus;
+            }
+        } else {
+            kuvaSundmus(null);
+            kuvatudSundmus = null;
+        }
 
         kuvaKauplemine();
         return true;

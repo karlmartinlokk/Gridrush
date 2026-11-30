@@ -13,6 +13,7 @@ from gridrush.db import loe_paev, paevade_amplituudid
 from gridrush.day_filter import paeva_piirid
 from gridrush.batteries import AKUD, EFEKTIIVSUS
 from gridrush.generators import GENERAATORID, perioodi_toodang, tootmistegur
+from gridrush.events import planeeri_paevane_sundmus
 
 
 # Üks mängupäev kestab tavakiirusel kolm minutit.
@@ -135,6 +136,8 @@ class Kauplemismang:
         self.viimane_automaatselt_muudud = None
 
         self.paev = None
+        self.paevane_sundmus = None
+        self.viimane_sundmus = None
         self.raskus = "keskmine"
         self.mangitud_paevad = []
         self.hinnad = []
@@ -349,7 +352,7 @@ class Kauplemismang:
 
             summa = round(kogus * hind * EFEKTIIVSUS, 2)
 
-            if self.raha + summa < -0.000001:
+            if summa < 0 and self.raha + summa < -0.000001:
                 raise ManguViga('Müümiseks pole piisavalt raha.')
 
             self.raha = round(self.raha + summa, 2)
@@ -448,6 +451,14 @@ class Kauplemismang:
         for i in range(eelmine_indeks + 1, uus_indeks + 1):
             self.indeks = i
 
+            if (
+                self.paevane_sundmus is not None
+                and i >= self.paevane_sundmus["periood"]
+            ):
+                self.viimane_sundmus = self._rakenda_sundmus(
+                    self.paevane_sundmus["sundmus"]
+                )
+                self.paevane_sundmus = None
             self._arvesta_generaatorite_myyk()
 
             tipp = max(tipp, self._vara_vaartus(self.hinnad[i]["price"]))
@@ -620,6 +631,29 @@ class Kauplemismang:
                     "revenue_EUR": perioodi_tulu
                 }
 
+    def _rakenda_sundmus(self, sundmus):
+        tuup = sundmus["tyyp"]
+        vaartus = sundmus["vaartus"]
+        kestus = sundmus["kestus"]
+
+        if tuup == "raha":
+            summa = round(max(self.raha, 0) * vaartus, 2)
+            self.raha = round(max(self.raha + summa, 0), 2)
+            return {**sundmus, "summa": summa}
+
+        elif tuup == "hind":
+            for i in range(self.indeks, min(self.indeks + kestus, len(self.hinnad))):
+                hind = self.hinnad[i]["price"]
+                self.hinnad[i]["price"] = round(
+                    hind + abs(hind) * (vaartus - 1), 2
+                )
+
+        elif tuup == "kindel_hind":
+            for i in range(self.indeks, min(self.indeks + kestus, len(self.hinnad))):
+                self.hinnad[i]["price"] = vaartus
+
+        return sundmus
+
     def _seis(self):
         """Koostab mängija praeguse mänguseisu."""
 
@@ -709,7 +743,9 @@ class Kauplemismang:
             "elapsed_seconds": round(self.mangitud_sekundid, 6),
             "speed": self.kiirus,
             "running": self.kaib,
-            "day_finished": self.paev_labi
+            "day_finished": self.paev_labi,
+
+            "event": self.viimane_sundmus
         }
 
     def hinnad_nahtavad(self):
@@ -829,6 +865,8 @@ class Kauplemismang:
             self.paeva_algvaartus = self.algsumma
             # Lähtestame raha, aku ja hinnapunkti.
             self.paev = paev
+            self.paevane_sundmus = planeeri_paevane_sundmus()
+            self.viimane_sundmus = None
             self.raskus = raskus
             self.mangitud_paevad = [paev]
             self.hinnad = hinnad
@@ -961,6 +999,8 @@ class Kauplemismang:
 
             # Vahetame päeva ja alustame indeksist 0.
             self.paev = uus_paev
+            self.paevane_sundmus = planeeri_paevane_sundmus()
+            self.viimane_sundmus = None
             self.mangitud_paevad.append(uus_paev)
             self.hinnad = uued_hinnad
             self.indeks = 0
