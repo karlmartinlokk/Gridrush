@@ -87,15 +87,6 @@
   gap: 1rem;
 }
 
-#stats-status {
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-
-#stats-status:empty {
-  display: none;
-}
-
 .stats-positive {
   color: var(--color-charging);
 }

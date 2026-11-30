@@ -403,6 +403,10 @@ class Kauplemismang:
         )
 
         if self.ootel_korraldus['kogus_alles'] <= 0.0:
+            if not anna_viga:
+                self.korralduse_teade = (
+                    f"Korraldus {self.ootel_korraldus['kogus_kokku']} MWh täidetud."
+                )
             self.ootel_korraldus = None
 
 

@@ -59,6 +59,7 @@ main {
   color: var(--color-text-primary);
   font: inherit;
   font-size: 1.25rem;
+  margin-bottom: 2.5rem;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
@@ -70,11 +71,4 @@ main {
 .reset-button:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.reset-status {
-  min-height: 1.5rem;
-  margin: 0.75rem 0 2.5rem;
-  color: var(--color-text-secondary);
-  text-align: center;
 }

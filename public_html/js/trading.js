@@ -3,6 +3,7 @@
 
 let manguseis = null;
 let kuvatudSundmus = null;
+let korralduseTeade = null;
 let kogus = 1;
 let paringKaib = false;
 let eelvaade = null;
@@ -14,7 +15,7 @@ let toiminguNumber = 0;
 
 // Leiame kasutajaliidese elemendid.
 const leia = valija => document.querySelector(valija);
-const teata = tekst => leia('.event-message').textContent = tekst;
+const teata = tekst => naitaTeadet(tekst);
 const sammuNupud = document.querySelectorAll('.target-step-button');
 
 
@@ -75,6 +76,53 @@ function kuvaSundmus(sundmus) {
         rida.textContent = tekst;
         plokk.append(rida);
     });
+}
+
+// Vormindab MWh koguse, nt 2,25.
+function vormindaMWh(arv) {
+    return Number(arv).toLocaleString('et-EE', { maximumFractionDigits: 2 });
+}
+
+// Hoiab ootel korralduse teate serveri seisuga kooskõlas.
+function uuendaKorralduseTeadet() {
+    const korraldus = manguseis?.pending_order;
+
+    if (!korraldus) {
+        // Kui lõputeadet ei tule, peidame teate mõne aja pärast.
+        const teade = korralduseTeade;
+        if (teade) {
+            setTimeout(() => {
+                if (korralduseTeade === teade) {
+                    korralduseTeade = null;
+                    eemaldaPopup(teade, 0);
+                }
+            }, 3000);
+        }
+        return;
+    }
+
+    const nimi = korraldus.tegevus === 'buy' ? 'Ostukorraldus' : 'Müügikorraldus';
+    const taidetud = korraldus.kogus_kokku - korraldus.kogus_alles;
+    const tekst = `${nimi}: ${vormindaMWh(taidetud)} / ` +
+        `${vormindaMWh(korraldus.kogus_kokku)} MWh täidetud`;
+
+    if (korralduseTeade?.isConnected) {
+        korralduseTeade.textContent = tekst;
+    } else {
+        korralduseTeade = naitaTeadet(tekst, null);
+    }
+}
+
+// Näitab korralduse lõputeadet, elava teate olemasolul asendab selle.
+function teataKorraldusest(tekst) {
+    const teade = korralduseTeade;
+    korralduseTeade = null;
+
+    if (teade?.isConnected) {
+        lopetaTeade(teade, tekst);
+    } else {
+        naitaTeadet(tekst);
+    }
 }
 
 // Kuvame serverist saadud mänguseisu.
@@ -175,6 +223,7 @@ async function kauplemiseAPI(aadress, andmed = {}) {
 
         // Salvestame Pythonist saadud mänguseisu.
         manguseis = tulemus;
+        uuendaKorralduseTeadet();
 
         // Pärast ostu või müüki sünkroonime graafiku serveri kellaga.
         // Nii kasutab graafik sama hinnapunkti, millega tehing tehti.
@@ -223,9 +272,10 @@ async function taastaKauplemine() {
         // Kui mäng on olemas, salvestame serveri kinnitatud seisu.
         // Muidu jätame mänguseisu tühjaks.
         manguseis = tulemus.active ? tulemus : null;
+        uuendaKorralduseTeadet();
 
-        // Server teatab, kui korraldus tühistati mängukella käigus.
-        if (tulemus.order_notice) teata(tulemus.order_notice);
+        // Server teatab, kui korraldus lõppes mängukella käigus.
+        if (tulemus.order_notice) teataKorraldusest(tulemus.order_notice);
 
         return manguseis;
 
@@ -245,11 +295,10 @@ async function teeTehing(tegevus) {
             quantity: kogus
         });
 
-        teata(tulemus.message);
-
-        // Kohe täitunud korralduse puhul näitame animatsiooni hetkeks.
-        // Ootel korralduse animatsiooni hoiab käigus kuvaKauplemine.
+        // Kohe täitunud korralduse puhul näitame teadet ja animatsiooni hetkeks.
+        // Ootel korralduse teadet ja animatsiooni hoiab käigus kuvaKauplemine.
         if (!tulemus.pending_order) {
+            teata(tulemus.message);
             hetkeAnimatsioon = tegevus;
             kuvaKauplemine();
 
@@ -269,7 +318,7 @@ async function teeTehing(tegevus) {
 async function peataKorraldus() {
     try {
         const tulemus = await kauplemiseAPI('/api/demo/cancel-order');
-        teata(tulemus.message);
+        teataKorraldusest(tulemus.message);
     } catch (viga) {
         teata(`Viga: ${viga.message}`);
     }
@@ -419,6 +468,7 @@ kuvaHind: (hind, indeks) => {
         }
 
         manguseis = uusSeis;
+        uuendaKorralduseTeadet();
 
         if (uusSeis.event) {
             const sundmus = uusSeis.event;
@@ -455,11 +505,13 @@ kuvaHind: (hind, indeks) => {
     uusPaev: () => kauplemiseAPI('/api/demo/next-day'),
 
     // Kuvab mängijale teate.
-    teata
+    teata,
+
+    // Kuvab korralduse lõputeate.
+    teataKorraldusest
 };
 
 
 // Kuvame algseisu.
 // Mängu käivitab chart.js pärast lehe laadimist.
 kuvaKauplemine();
-teata('Laen mänguseisu...');
