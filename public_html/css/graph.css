@@ -220,6 +220,28 @@
   color: var(--color-loss);
 }
 
+.day-start-overlay {
+  width: 100%;
+  height: 100%;
+  padding: 2rem;
+  border: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.day-start-text {
+  max-width: 30rem;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.day-start-overlay:focus-visible {
+  outline: 2px solid var(--color-text-secondary);
+  outline-offset: -2px;
+}
+
 
 /* Päevade loendur ja kiirusenupud */
 .speed-control-group {

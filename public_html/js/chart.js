@@ -65,6 +65,9 @@ const playPauseNupp = document.getElementById("play-pause");
 // Päeva lõpus graafikut kattev tume kiht.
 const paevaLopuKate = document.getElementById("day-end-overlay");
 
+// Uue mängu esimese päeva eel graafikut kattev kiht.
+const alguseKate = document.getElementById("day-start-overlay");
+
 
 // Serveri viimase kinnitatud mängukella andmed.
 // Brauser arvutab hinnapunkte nende põhjal ega saada iga punkti kohta POST-i.
@@ -745,7 +748,7 @@ function lisaPunkt() {
 
 
 // Käivitame mängu või taastame selle serveris olevast mänguseansist.
-async function alustaGraafik({ automaatne = false } = {}) {
+async function alustaGraafik({ automaatne = false, raskus = null } = {}) {
     // Play avab lõppenud päeval uue päeva teavituse.
     if (paevLabi && !automaatne) {
         avaPaevaLopuTeavitus();
@@ -760,6 +763,12 @@ async function alustaGraafik({ automaatne = false } = {}) {
         laadimine ||
         window.kauplemine?.toimetab
     ) return;
+
+    // Uue mängu jaoks laseme enne valida raskusastme.
+    if (!automaatne && !raskus && !window.kauplemine?.aktiivne) {
+        avaIntro();
+        return;
+    }
 
     kaivitamine = true;
     uuendaNupud();
@@ -778,18 +787,19 @@ async function alustaGraafik({ automaatne = false } = {}) {
             // Seda ka siis, kui vana JS-i olek on mälus alles.
             seis = await window.kauplemine.taasta();
 
-            // Uus mäng algab alles Play vajutamisel.
+            // Aktiivse mängu puudumisel näitame raskusastme valikut.
             if (!seis) {
                 kuvaOotel();
                 window.kauplemine.teata(
-                    'Mängu alustamiseks vajuta mängi nuppu.'
+                    'Mängu alustamiseks vali raskusaste.'
                 );
+                avaIntro();
                 return;
             }
 
         } else if (!window.kauplemine.aktiivne) {
-            // Uue mängu päeva valib server.
-            seis = await window.kauplemine.alusta();
+            // Uue mängu päeva valib server raskusastme järgi.
+            seis = await window.kauplemine.alusta(false, raskus);
 
         } else {
             // Play-nupp jätkab olemasolevat mängu pausilt.
@@ -828,15 +838,28 @@ async function alustaGraafik({ automaatne = false } = {}) {
         paevLabi = false;
 
         // Lehe avamisel taastame mängu alati pausil.
+        if (automaatne && seis.running) {
+            seis = await window.kauplemine.peata();
+
+            synkroniseeriKell(seis);
+            window.synkroniseeriManguseis(seis);
+        }
+
+        // Uue mängu esimene päev algab alles alguse kattele vajutades.
+        if (
+            (automaatne || raskus) &&
+            seis.day_number === 1 &&
+            seis.index === 0
+        ) {
+            alguseKate.hidden = false;
+            window.kauplemine.teata(
+                'Mäng on valmis. Alusta esimest päeva.'
+            );
+            return;
+        }
+
         // Graafik hakkab liikuma alles Play vajutamisel.
         if (automaatne) {
-            if (seis.running) {
-                seis = await window.kauplemine.peata();
-
-                synkroniseeriKell(seis);
-                window.synkroniseeriManguseis(seis);
-            }
-
             window.kauplemine.teata(
                 'Eelmine mäng taastatud. Vajuta Play.'
             );
@@ -847,6 +870,7 @@ async function alustaGraafik({ automaatne = false } = {}) {
         seis = await window.kauplemine.jatka();
 
         synkroniseeriKell(seis);
+        alguseKate.hidden = true;
 
         // Kohalik taimer ainult joonistab hinnapunkte.
         // Iga punkti kohta ei tehta serveripäringut.
@@ -1244,6 +1268,11 @@ playPauseNupp.addEventListener(
 document.getElementById('next-day-button').addEventListener(
     'click', alustaUutPaeva
 );
+
+// Esimene päev käivitub alguse kattele vajutades.
+alguseKate.addEventListener('click', () => {
+    void alustaGraafik();
+});
 
 
 // Lehe avamisel taastame serverist selle mängijaseansi mängu.

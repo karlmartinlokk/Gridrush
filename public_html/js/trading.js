@@ -294,10 +294,10 @@ window.kauplemine = {
     // Taastab Pythonis olemasoleva mänguseisu.
     taasta: taastaKauplemine,
 
-    // Uue mängu päeva valib Python ise juhuslikult.
-    alusta: (ainultPuudumisel = false) => kauplemiseAPI(
+    // Uue mängu päeva valib Python raskusastme järgi juhuslikult.
+    alusta: (ainultPuudumisel = false, raskus) => kauplemiseAPI(
         '/api/demo/start',
-        { only_if_missing: ainultPuudumisel }
+        { only_if_missing: ainultPuudumisel, difficulty: raskus }
     ),
 
     // Viimane teadaolev mänguseis

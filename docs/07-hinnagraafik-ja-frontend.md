@@ -2,16 +2,17 @@
 
 ## 1. Failide rollid
 
-Simulatsiooni lehe failid on `public_html/index.html`, `public_html/js/chart.js`, `public_html/js/trading.js` ja `public_html/js/global.js`. Graafik teostatakse välise **Chart.js 4** teegi abil (`cdn.jsdelivr.net/npm/chart.js@4`). Kõik skriptid laetakse `defer`-atribuudiga järjekorras Chart.js → `chart.js` → `global.js` → `trading.js`. HTML sisaldab nuppe ja elemente, JavaScript loeb neid `id` või CSS-klassi järgi ning muudab sisu serverilt saadud mänguseisu põhjal.
+Simulatsiooni lehe failid on `public_html/index.html`, `public_html/js/chart.js`, `public_html/js/trading.js`, `public_html/js/intro.js` ja `public_html/js/global.js`. Graafik teostatakse välise **Chart.js 4** teegi abil (`cdn.jsdelivr.net/npm/chart.js@4`). Kõik skriptid laetakse `defer`-atribuudiga järjekorras Chart.js → `chart.js` → `intro.js` → `global.js` → `trading.js`. HTML sisaldab nuppe ja elemente, JavaScript loeb neid `id` või CSS-klassi järgi ning muudab sisu serverilt saadud mänguseisu põhjal.
 
 | Fail | Vastutus |
 |---|---|
 | `chart.js` | Hinnagraafik, kiirus, Play/Pause, hinnapäringute ajastus, päeva lõpu kate ja päevavahetus |
+| `intro.js` | Uue mängu tutvustus (`#intro-dialog`): mängu kirjeldus, juhised ja raskusastme valik. `avaIntro()` avab selle, kinnitatud valik kutsub `alustaGraafik({ raskus })` |
 | `trading.js` | Tehingukogus, ost/müük ja ootel korralduse peatamine, mängu POST-päringud, kuvatava seisu hoidmine (`manguseis`) |
 | `global.js` | Kõigi lehtede ühised abifunktsioonid: `loeAPI`/`saadaAPI`, `vormindaEuro`, parempoolne paneel (raha, kasum, aku, Taristu), päevaloendur ja saavutuste teavitused |
 | `info.js` | Info lehe Reset-nupp |
 
-`chart.js` ja `trading.js` suhtlevad `window.kauplemine` objekti ja `window.synkroniseeriManguseis` funktsiooni kaudu. `trading.js` kutsub lisaks globaalseid funktsioone `kuvaParemPaneel` (`global.js`) ja `uuendaNupud` (`chart.js`).
+`chart.js` ja `trading.js` suhtlevad `window.kauplemine` objekti ja `window.synkroniseeriManguseis` funktsiooni kaudu. `trading.js` kutsub lisaks globaalseid funktsioone `kuvaParemPaneel` (`global.js`) ja `uuendaNupud` (`chart.js`). `chart.js` ja `intro.js` kutsuvad teineteise globaalseid funktsioone `avaIntro` ja `alustaGraafik`.
 
 Teised lehed kasutavad sama `global.js` faili: Töölaud (`setup.html`, `setup.js`) on akude ja generaatorite pood (vt [akud ja generaatorid](09-akud-ja-generaatorid.md)) ning Statistika (`stats.html`, `stats.js`) näitab mängu- ja koguajaloo statistikat ja saavutusi (vt [statistika ja saavutused](10-statistika-ja-saavutused.md)).
 
@@ -189,7 +190,7 @@ See objekt võimaldab `chart.js`-il kauplemisloogikat välja kutsuda, ilma et vi
 |---|---|
 | `aktiivne`, `toimetab`, `toiminguNumber`, `seis` | Kas mäng on olemas, kas toiming on pooleli, toimingute loendur ja viimane seis |
 | `taasta` | `taastaKauplemine()` |
-| `alusta(ainultPuudumisel)` | `POST /api/demo/start` väljaga `only_if_missing`; kuupäeva ei saadeta. Raskusastet (`difficulty`) praegu ei saadeta, seega kasutab server vaikimisi `keskmine` |
+| `alusta(ainultPuudumisel, raskus)` | `POST /api/demo/start` väljadega `only_if_missing` ja `difficulty` (`kerge`, `keskmine` või `raske`); kuupäeva ei saadeta |
 | `jatka`, `peata`, `muudaKiirust`, `uusPaev` | `/resume`, `/pause`, `/speed`, `/next-day` |
 | `uuendaSeis(seis, toiming)` | Hinnavastuse seisu rakendamine; tagastab `false`, kui seis on vananenud |
 | `kuvaHind(hind, indeks)` | Kuvatava vara ja kasumi arvutamine nähtava hinnaga |
@@ -224,7 +225,9 @@ Simulatsiooni lehel uuendab paneeli `trading.js` iga `kuvaKauplemine()` kutsega.
 ## 12. Lehe elutsükkel
 
 - `load`: kutsutakse `alustaGraafik({ automaatne: true })`, mis küsib `taasta()` kaudu serveri seisu. **Uut mängu lehe avamine ei loo**: kui mängu pole, kuvatakse graafiku kohal `Vajuta Play`. Olemasoleva mängu graafik laetakse; kui kell käis, peatatakse see (`peata()`) ja kuvatakse `Eelmine mäng taastatud. Vajuta Play.`; lõppenud päeva puhul avatakse päeva lõpu kate.
-- **Play** ilma aktiivse mänguta kutsub `alusta()` (päeva valib server juhuslikult), laeb graafiku, käivitab kella `jatka()` kaudu ja ajastab `kaivitaTaimer()`. Aktiivse mängu puhul jätkab Play pausilt.
+- **Raskusastme valik**: kui lehe avamisel aktiivset mängu pole või Play vajutatakse ilma aktiivse mänguta, avab `avaIntro()` tutvustuse `#intro-dialog` (`<dialog>` + `showModal()`). Sellel on kolm sammu: mängu kirjeldus, juhised (ost/müük, aku, Töölaud, aeg) ja raskusastme valik. „Jäta vahele“ viib esimeselt sammult otse valikuni. Vaikimisi pole ükski raskusaste valitud: kaardile vajutamine ainult valib selle (`aria-pressed`) ja mäng algab alles nupust „Alusta mängu“, mis on enne valikut keelatud. Tutvustuse saab Esc-ga sulgeda; siis avab Play selle uuesti algusest.
+- **Esimese päeva alguse kate**: pärast „Alusta mängu“ loob server mängu ja graafik laaditakse, kuid mängukell ei käivitu. Graafiku peale tuleb päeva lõpu kattega sarnane nupp `#day-start-overlay` („Vajuta siia, et alustada oma esimest päeva börsil“). Sellele või Play-nupule vajutamine kutsub `alustaGraafik()`, mis käivitab kella `jatka()` kaudu ja peidab katte. Kate tuleb ka lehe avamisel tagasi, kui taastatud mäng on 1. päeva indeksil 0.
+- **Play** ilma aktiivse mänguta pärast raskusastme valimist kutsub `alusta(false, raskus)` (päeva valib server raskusastme järgi), laeb graafiku, käivitab kella `jatka()` kaudu ja ajastab `kaivitaTaimer()`. Aktiivse mängu puhul jätkab Play pausilt.
 - **Päeva lõpp**: kui `paevLabi` on tõene, on Play/Pause keelatud ja edasi saab ainult nupuga "Järgmine päev" (`alustaUutPaeva()`). See kutsub `uusPaev()`, laeb uue päeva graafiku ja käivitab kella. Kui päev vahetus serveris, kuid graafiku laadimine ebaõnnestus, ei vii uus katse serverit veel ühte päeva edasi (kontroll `seis.date === graafikuPaev`).
 - `pagehide`: peatatakse kohalik taimer, kella kinnitus märgitakse seisvaks ning käiva mängu korral püütakse `navigator.sendBeacon` abil saata `/api/demo/pause`. Selle päringu kohalejõudmine pole garanteeritud.
 - `pageshow` koos `event.persisted = true`: brauseri Back/Forward Cache'ist naasmisel taastatakse seis serverist uuesti (`alustaGraafik({ automaatne: true })`).

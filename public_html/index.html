@@ -11,10 +11,13 @@
     <link rel="stylesheet" href="css/interface.css">
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/graph.css">
+    <link rel="stylesheet" href="css/intro.css">
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
     <!--Graafiku joonistamise skript-->
     <script src="js/chart.js" defer></script>
+    <!-- Raskusastme valik uue mängu alguses -->
+    <script src="js/intro.js" defer></script>
     <script src="js/global.js" defer></script>
     <!-- Ostu müügi süsteem  -->
     <script src="js/trading.js" defer></script>
@@ -107,6 +110,10 @@
                             <button type="button" id="next-day-button">➤ Järgmine päev</button>
                             <p id="day-end-error" role="alert"></p>
                         </div>
+
+                        <button type="button" id="day-start-overlay" class="day-end-overlay day-start-overlay" hidden>
+                            <span class="day-start-text">Vajuta siia, et alustada oma esimest päeva börsil</span>
+                        </button>
                 </div>
             </div>
             <div class="buy-sell-container">
@@ -240,6 +247,91 @@
             </div>
         </div>
     </main>
+
+    <dialog id="intro-dialog" class="intro-dialog" aria-labelledby="intro-title-1">
+        <div class="intro-steps">
+            <section class="intro-step">
+                <h2 id="intro-title-1" tabindex="-1">Gridrush</h2>
+                <p class="intro-text">
+                    Gridrush on elektribörsi kauplemismäng. Iga mängupäev on üks päris päev
+                    Eesti elektribörsilt ja koosneb 15-minutilistest punktidest.
+                </p>
+                <p class="intro-text">
+                    Sulle on antud <strong>1000 € algkapitali</strong> ja su eesmärk on kasvatada see tagasihoidlik summa võimalikult suureks. 
+                    Selleks osta elektrit siis, kui see on odav, ja müü siis, kui see on kallis. Lisaks saad osta päikesepaneele ja tuulikuid, et genereerida
+                    elektrit, mille pealt passiivset tulu teenida.
+                </p>
+                <p  class="intro-text">
+                    Kui mõni mäng läheb puusse, saad alati infolehelt (vt info ikoon all vasakul) mängu lähtestada ja uuesti proovida.
+                    Kõik asjad peale saavutuste lähevad algolekusse.
+                </p>
+                <p  class="intro-text">
+                    Edu!
+                </p>
+            </section>
+
+            <section class="intro-step" hidden>
+                <h2 id="intro-title-2" tabindex="-1">Osta odavalt, müü kallilt</h2>
+                <div class="intro-tips">
+                    <div class="intro-tip">
+                        <h3>Osta ja müü</h3>
+                        <p>Vali kogus ja vajuta OSTA või MÜÜ. Pane tähele, et müümisel on 5% kadu, seega mõtle järele enne, kui iga hinnavahe pealt kasumit proovid teenida!</p>
+                    </div>
+                    <div class="intro-tip">
+                        <h3>Aku</h3>
+                        <p>Sulle on alustuseks antud 12 MWh mahuga aku, mis suudab korraga laadida 4MWh ühe tunniga ehk 1MWh iga punkti kohta. Kui ostu- või müügitehing ületab aku võimsust, täidetakse tehing mitme punkti jooksul.</p>
+                    </div>
+                    <div class="intro-tip">
+                        <h3>Töölaud ja Pood</h3>
+                        <p>Siin saad sa ülevaate oma seadmetest ning paremaid akusid või uusi generaatoreid soetada. Töölaua lühiülevaade on pidevalt nähtaval parempoolsel paneelil.</p>
+                    </div>
+                    <div class="intro-tip">
+                        <h3>Aeg</h3>
+                        <p>Üks päev kestab tavakiirusel 3 minutit. Mängu kiirust saab muuta ja mängu pausile panna graafiku kohal asuvate nuppudega.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="intro-step" hidden>
+                <h2 id="intro-title-3" tabindex="-1">Vali raskusaste</h2>
+                <p class="intro-text">Raskusaste määrab, kui palju hinnad päeva jooksul kõiguvad.</p>
+                <div class="intro-options" role="group" aria-labelledby="intro-title-3">
+                    <button type="button" class="intro-option" data-difficulty="kerge" aria-pressed="false">
+                        <svg class="intro-wave" viewBox="0 0 120 40" aria-hidden="true">
+                            <path d="M0 20 C15 2, 25 2, 40 20 S65 38, 80 20 S105 2, 120 20"/>
+                        </svg>
+                        <span class="intro-option-name">Kerge</span>
+                        <span class="intro-option-description">Suured hinnakõikumised ja kõrged hinnad, kasumit on lihtne teenida.</span>
+                    </button>
+                    <button type="button" class="intro-option" data-difficulty="keskmine" aria-pressed="false">
+                        <svg class="intro-wave" viewBox="0 0 120 40" aria-hidden="true">
+                            <path d="M0 20 C15 9, 25 9, 40 20 S65 31, 80 20 S105 9, 120 20"/>
+                        </svg>
+                        <span class="intro-option-name">Keskmine</span>
+                        <span class="intro-option-description">Mõõdukad kõikumised ja mõistlikud hinnad, aga välistatud pole ka rahulikud või metsikud päevad.</span>
+                        <span class="intro-option-description"> <i>See on mängu autorite soovitatud valik. </i></span>
+                    </button>
+                    <button type="button" class="intro-option" data-difficulty="raske" aria-pressed="false">
+                        <svg class="intro-wave" viewBox="0 0 120 40" aria-hidden="true">
+                            <path d="M0 20 C15 16, 25 16, 40 20 S65 24, 80 20 S105 16, 120 20"/>
+                        </svg>
+                        <span class="intro-option-name">Raske</span>
+                        <span class="intro-option-description">Väikesed hinnakõikumised ja madalad hinnad, iga tehing peab olema läbimõeldud.</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <div class="intro-footer">
+            <button type="button" id="intro-back" class="intro-button secondary">Jäta vahele</button>
+            <div class="intro-dots" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <button type="button" id="intro-next" class="intro-button">Edasi</button>
+        </div>
+    </dialog>
 
 </body>
 
