@@ -31,43 +31,71 @@
   width: 100%;
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   padding: 1rem 1rem 0 1rem;
 }
 
+/* Hind, ühik ja muutus eelmisest punktist */
 .graph-message {
   display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.1rem 0 0.25rem -0.5rem;
+  padding: 0 0.5rem;
+  border-radius: 0.5rem;
   font-variant-numeric: tabular-nums; /* iga fonti täht/number sama suur */
 }
 
-#graph-message-time {
-  font-size: 2rem;
-  font-weight: 400;
-  color: var(--color-text-secondary);
-  margin: auto 0.5rem auto 0;
-}
-
 #graph-message-price {
-  font-size: 2rem;
-  font-weight: 600;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
-#graph-message-price[data-trend="Stabiilne"] {
+#graph-message-price[data-trend="Stabiilne"],
+#graph-message-change[data-trend="Stabiilne"] {
   color: var(--color-text-primary);
 }
 
-#graph-message-price[data-trend="Langeb"] {
+#graph-message-price[data-trend="Langeb"],
+#graph-message-change[data-trend="Langeb"] {
   color: var(--color-loss);
 }
 
-#graph-message-price[data-trend="Tõuseb"] {
+#graph-message-price[data-trend="Tõuseb"],
+#graph-message-change[data-trend="Tõuseb"] {
   color: var(--color-gain);
 }
 
 #graph-message-unit {
   font-size: 1rem;
-  font-weight: 400;
   color: var(--color-text-secondary);
-  margin: auto 0 0.5rem 0.5rem;
+}
+
+#graph-message-change {
+  margin-left: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* Uue hinnapunkti ilmumisel vilgub hinna taust korraks. */
+.graph-message.flash-up {
+  --vilkumine: var(--color-gain);
+}
+
+.graph-message.flash-down {
+  --vilkumine: var(--color-loss);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .graph-message.flash-up,
+  .graph-message.flash-down {
+    animation: flash 0.5s ease-out;
+  }
+}
+
+@keyframes flash {
+  from { background-color: color-mix(in srgb, var(--vilkumine) 25%, transparent); }
 }
 
 #stats {
@@ -81,7 +109,7 @@
 }
 
 .controls button {
-  height: 2.25rem;
+  height: 2.75rem;
   padding: 0 0.75rem;
   border: none;
   border-radius: 0.5rem;
@@ -102,7 +130,7 @@
 }
 
 .controls .play-pause-button {
-  width: 2.25rem;
+  width: 2.75rem;
   padding: 0;
   display: flex;
   align-items: center;
@@ -110,9 +138,19 @@
 }
 
 .play-pause-button svg {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
   fill: currentColor;
+}
+
+/* Kuma näitab olekut: mängu ajal roheline, pausil valge. */
+.controls .play-pause-button:enabled {
+  transition: background-color 0.15s ease, box-shadow 0.3s ease;
+  box-shadow: inset 0 0 0.6rem -0.1rem rgb(255 255 255 / 0.55);
+}
+
+.controls .play-pause-button.playing:enabled {
+  box-shadow: inset 0 0 0.6rem -0.1rem rgb(85 207 114 / 0.55);
 }
 
 .play-pause-button .icon-pause,
@@ -218,6 +256,29 @@
 #day-end-error {
   margin: 0;
   color: var(--color-loss);
+}
+
+.day-start-overlay {
+  width: 100%;
+  height: 100%;
+  padding: 2rem;
+  border: none;
+  background-color: rgb(0 0 0 / 0.8);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.day-start-text {
+  max-width: 30rem;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.day-start-overlay:focus-visible {
+  outline: 2px solid var(--color-text-secondary);
+  outline-offset: -2px;
 }
 
 

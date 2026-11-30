@@ -233,7 +233,7 @@ Esimesel korral (võti puudub) teateid ei näidata, vaid salvestatakse ainult l�
 
 | Leht | Millal kontrollitakse |
 |---|---|
-| `index.html` | Lehe laadimisel `kontrolliSaavutusi()` (`/api/stats?scope=all`); pärast `/api/demo/trade` ja `/api/demo/next-day` vastust `kauplemiseAPI` kaudu (`trading.js`) |
+| `index.html` | Lehe laadimisel `kontrolliSaavutusi()` (`/api/stats?scope=all`); pärast `/api/demo/trade` ja `/api/demo/next-day` vastust `kauplemiseAPI` kaudu (`trading.js`). Lisaks kutsub `chart.js` `kontrolliSaavutusi()` välja siis, kui ootel korraldus täitub (`pending_order` kaob hinnapäringu vastusest), päeva lõpus (`kinnitaPaevaLopp`) ning mängu ajal iga 10 s järel (`SAAVUTUSTE_KONTROLL_MS`). Need on vajalikud, sest korralduse osad, vara väärtuse tipp ja päeva kasum salvestatakse mängukella uuenemisel, mille vastused (`/api/demo/prices`, `/api/demo/state`) saavutusi ei sisalda |
 | `setup.html` | Lehe laadimisel `kontrolliSaavutusi()` |
 | `stats.html` | Iga `laadiStatistika()` järel (ka 5 s intervalliga). `kontrolliSaavutusi` jäetakse vahele, sest `laadiStatistika` on olemas |
 | `info.html` | Ei kontrollita, sest `global.js` pole lehele lisatud |
