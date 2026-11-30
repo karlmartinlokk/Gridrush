@@ -2,6 +2,7 @@
 // Autorid: Mathias Mander, Karl-Martin Lokk
 
 let manguseis = null;
+let kuvatudSundmus = null;
 let kogus = 1;
 let paringKaib = false;
 let eelvaade = null;
@@ -359,6 +360,20 @@ kuvaHind: (hind, indeks) => {
         }
 
         manguseis = uusSeis;
+
+
+        if (uusSeis.event) {
+            const sundmus = uusSeis.event;
+            const tunnus = `${uusSeis.day_number}:${uusSeis.date}:${sundmus.id}`;
+
+            if (tunnus !== kuvatudSundmus) {
+                teata(`${sundmus.nimi} — ${sundmus.kirjeldus}`);
+                kuvatudSundmus = tunnus;
+            }
+        } else {
+            kuvatudSundmus = null;
+        }
+
 
         kuvaKauplemine();
         return true;
