@@ -9,6 +9,7 @@ from http import HTTPStatus
 from pathlib import Path
 
 JUUR = Path(__file__).resolve().parents[2]
+ANDMEKAUST = None
 
 
 def saada(status, andmed, lisapaised=()):
@@ -30,6 +31,9 @@ def saada(status, andmed, lisapaised=()):
 
 def main():
     sys.path.insert(0, str(JUUR))
+
+    if ANDMEKAUST:
+        os.environ["GRIDRUSH_DATA"] = ANDMEKAUST
 
     from gridrush.api import MAX_PIKKUS, kasitle, kupsis
     from gridrush.statistics import loo_tabelid

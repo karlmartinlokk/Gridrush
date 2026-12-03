@@ -15,13 +15,13 @@ Mängija **käimasolev** seis (raha, aku, generaatorid, ootel korraldus, mänguk
 
 ## 2. Andmebaasi asukoht ja hinnatabel
 
-Mooduli konstant `DB_PATH` on defineeritud nii:
+Andmebaaside kausta valib `leia_andmekaust()` ning sellest tulevad konstandid `ANDMEKAUST` ja `DB_PATH = ANDMEKAUST / "gridrush.sqlite3"`. Kaust valitakse järgmises järjekorras:
 
-```python
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "gridrush.sqlite3"
-```
+1. keskkonnamuutuja `GRIDRUSH_DATA`, kui see on seatud (CGI-skript seab selle serveris `deploy.sh` poolt kirjutatud tee järgi);
+2. `/var/lib/web_data/<kasutajatunnus>`, kui see kaust on olemas – ülikooli serveris `first.cs.ut.ee` saab veebiserver kirjutada ainult sinna, sest kodukaustad on tema jaoks ainult loetavad;
+3. muul juhul projekti juurkausta `data/` alamkataloog, sõltumata sellest, millisest töökataloogist Python käivitati.
 
-Seega asub fail projekti juurkausta `data/` alamkataloogis sõltumata sellest, millisest töökataloogist Python käivitati. `yhenda()` loob vajadusel **kataloogi**, loob SQLite'i ühenduse ja täidab `CREATE TABLE IF NOT EXISTS`.
+Sama kausta kasutab ka seansside andmebaas `sessions.sqlite3` (`gridrush/sessions.py`). Allpool ja teistes peatükkides tähendab `data/` seda valitud kausta. `yhenda()` loob vajadusel **kataloogi**, loob SQLite'i ühenduse ja täidab `CREATE TABLE IF NOT EXISTS`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS electricity_prices (

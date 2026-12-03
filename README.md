@@ -47,7 +47,7 @@ Enne käskluste läbiviimist on soovitatud luua virtuaalkeskkond (virtual enviro
 
 Pythoni backendiga leht peab olema ülikooli serveris `first.cs.ut.ee`, kus Apache käivitab API skripti `public_html/cgi-bin/api.py` CGI-na. Repositoorium ise (Pythoni moodulid ja andmebaas) jääb kodukausta ning veebi kopeeritakse ainult `public_html` sisu.
 
-> **NB! Mäng ei tööta praegu serveris `first.cs.ut.ee` täielikult.** Veebiserver saab kasutajate kodukaustu ainult lugeda, mitte neisse kirjutada. Seetõttu ei saa API andmebaasi salvestada mänguseisu ega statistikat ning kõik API päringud lõppevad veaga. Lehed ise avanevad, kuid mängimiseks tuleb mäng käivitada oma arvutis (vt eelmine jaotis). Kirjutusõiguse saab anda ainult serveri administraator.
+Veebiserver saab kasutajate kodukaustu ainult lugeda, seega hoitakse andmebaase (hinnad, statistika ja mänguseansid) serveris kaustas `/var/lib/web_data/<kasutaja>`, kuhu veebiserver saab kirjutada. Kui see kaust on olemas, kasutavad seda automaatselt nii API kui ka käsurea tööriistad (nt `sync_prices`). Oma arvutis jäävad andmebaasid endiselt kausta `data/`.
 
 1. Ühenda TÜ võrku otse või VPN-i kaudu ja logi sisse. Kasuta just serverit `first.cs.ut.ee`, mitte `adalberg.ut.ee`: viimase faile serveerib kodu.ut.ee, mis CGI-skripte ei käivita.
    ```
@@ -58,13 +58,13 @@ Pythoni backendiga leht peab olema ülikooli serveris `first.cs.ut.ee`, kus Apac
    curl -L https://github.com/karlmartinlokk/Gridrush/archive/refs/heads/main.tar.gz | tar xz && mv Gridrush-main ~/Gridrush
    bash ~/Gridrush/tools/deploy.sh
    ```
-   Skript loob virtuaalkeskkonna `~/Gridrush/.venv`, kopeerib `public_html` sisu kausta `~/public_html`, paneb CGI-skripti esimesele reale virtuaalkeskkonna Pythoni ja annab skriptile käivitusõiguse.
+   Skript loob virtuaalkeskkonna `~/Gridrush/.venv`, kopeerib `public_html` sisu kausta `~/public_html`, paneb CGI-skripti esimesele reale virtuaalkeskkonna Pythoni ja annab skriptile käivitusõiguse. Lisaks seab see API kasutama kausta `/var/lib/web_data/<kasutaja>` ja kopeerib sinna `~/Gridrush/data/gridrush.sqlite3`, kui seal veel andmebaasi pole.
 
 3. Lisa elektrihinnad. Hindade laadimine serverisse võtab veidi aega (umbes 1 päev sekundis, päevi on umbes aastajagu) ning saab teostada järgneva käsuga:
    ```
    cd ~/Gridrush && .venv/bin/python3 -m tools.sync_prices backfill
    ```
-   Ühekordsest hindade laadimisest serverisse piisab, et kõik kasutajad saaksid kasutada neid andmeid.
+   Hinnad salvestatakse otse kausta `/var/lib/web_data/<kasutaja>`. Ühekordsest hindade laadimisest serverisse piisab, et kõik kasutajad saaksid kasutada neid andmeid.
 4. Ava veebibrauseris `https://first.cs.ut.ee/~<kasutaja>/index.html`
 
 Hiljem uuendamiseks lae uus versioon alla ja kopeeri see olemasoleva peale (kaustad `data/` ja `.venv/` jäävad alles):

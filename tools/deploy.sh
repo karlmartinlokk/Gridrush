@@ -19,6 +19,16 @@ sed -i "s|^JUUR = .*|JUUR = Path(\"$REPO\")|" "$API"
 
 chmod 755 "$SIHT" "$SIHT/cgi-bin" "$API"
 
+VEEBIANDMED="/var/lib/web_data/$(id -un)"
+
+if [ -d "$VEEBIANDMED" ]; then
+    sed -i "s|^ANDMEKAUST = .*|ANDMEKAUST = \"$VEEBIANDMED\"|" "$API"
+
+    if [ ! -f "$VEEBIANDMED/gridrush.sqlite3" ] && [ -f "$REPO/data/gridrush.sqlite3" ]; then
+        cp "$REPO/data/gridrush.sqlite3" "$VEEBIANDMED/"
+    fi
+fi
+
 cd "$REPO"
 .venv/bin/python3 -c "from gridrush.statistics import loo_tabelid; loo_tabelid()"
 .venv/bin/python3 -m tools.sync_prices status

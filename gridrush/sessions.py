@@ -4,11 +4,9 @@ import pickle
 import sqlite3
 import time
 from contextlib import contextmanager
-from pathlib import Path
+from gridrush.db import ANDMEKAUST
 
-SEANSSIDE_PATH = (
-    Path(__file__).resolve().parent.parent / "data" / "sessions.sqlite3"
-)
+SEANSSIDE_PATH = ANDMEKAUST / "sessions.sqlite3"
 SEANSI_KESTUS = 7 * 24 * 60 * 60
 
 
