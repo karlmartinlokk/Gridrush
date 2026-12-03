@@ -1,11 +1,33 @@
 """Loob ja suhtleb andmebaasiga."""
 
+import getpass
+import os
 import sqlite3
 from datetime import datetime
 from pathlib import Path
 from gridrush.day_filter import EESTI_AEG, paeva_piirid
 
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "gridrush.sqlite3"
+VEEBIANDMED = Path("/var/lib/web_data")
+
+
+def leia_andmekaust():
+    if os.environ.get("GRIDRUSH_DATA"):
+        return Path(os.environ["GRIDRUSH_DATA"])
+
+    try:
+        serveris = VEEBIANDMED / getpass.getuser()
+
+        if serveris.is_dir():
+            return serveris
+
+    except OSError:
+        pass
+
+    return Path(__file__).resolve().parent.parent / "data"
+
+
+ANDMEKAUST = leia_andmekaust()
+DB_PATH = ANDMEKAUST / "gridrush.sqlite3"
 
 
 # Loob ühenduse andmebaasiga ja vajadusel elektrihindade tabeli
