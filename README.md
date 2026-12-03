@@ -58,7 +58,7 @@ Veebiserver saab kasutajate kodukaustu ainult lugeda, seega hoitakse andmebaase 
    curl -L https://github.com/karlmartinlokk/Gridrush/archive/refs/heads/main.tar.gz | tar xz && mv Gridrush-main ~/Gridrush
    bash ~/Gridrush/tools/deploy.sh
    ```
-   Skript loob virtuaalkeskkonna `~/Gridrush/.venv`, kopeerib `public_html` sisu kausta `~/public_html`, paneb CGI-skripti esimesele reale virtuaalkeskkonna Pythoni ja annab skriptile käivitusõiguse. Lisaks seab see API kasutama kausta `/var/lib/web_data/<kasutaja>` ja kopeerib sinna `~/Gridrush/data/gridrush.sqlite3`, kui seal veel andmebaasi pole.
+   Skript loob virtuaalkeskkonna `~/Gridrush/.venv`, kopeerib `public_html` sisu kausta `~/public_html`, paneb CGI-skripti esimesele reale süsteemi Pythoni (`/usr/bin/python3`; veebiserver ei tohi kodukaustas asuvat virtuaalkeskkonna Pythonit käivitada ja API vajab ainult standardteeki) ja annab skriptile käivitusõiguse. Lisaks seab see API kasutama kausta `/var/lib/web_data/<kasutaja>`, kopeerib sinna `~/Gridrush/data/gridrush.sqlite3`, kui seal veel andmebaasi pole, ja annab veebiserveri grupile õiguse sellesse kirjutada.
 
 3. Lisa elektrihinnad. Hindade laadimine serverisse võtab veidi aega (umbes 1 päev sekundis, päevi on umbes aastajagu) ning saab teostada järgneva käsuga:
    ```

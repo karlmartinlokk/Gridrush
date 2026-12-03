@@ -14,7 +14,7 @@ mkdir -p "$SIHT" "$REPO/data"
 cp -r "$REPO/public_html/." "$SIHT/"
 
 API="$SIHT/cgi-bin/api.py"
-sed -i "1s|.*|#!$REPO/.venv/bin/python3|" "$API"
+sed -i "1s|.*|#!/usr/bin/python3|" "$API"
 sed -i "s|^JUUR = .*|JUUR = Path(\"$REPO\")|" "$API"
 
 chmod 755 "$SIHT" "$SIHT/cgi-bin" "$API"
@@ -32,5 +32,9 @@ fi
 cd "$REPO"
 .venv/bin/python3 -c "from gridrush.statistics import loo_tabelid; loo_tabelid()"
 .venv/bin/python3 -m tools.sync_prices status
+
+if [ -O "$VEEBIANDMED/gridrush.sqlite3" ]; then
+    chmod g+w "$VEEBIANDMED/gridrush.sqlite3"
+fi
 
 echo "Valmis: $SIHT"
