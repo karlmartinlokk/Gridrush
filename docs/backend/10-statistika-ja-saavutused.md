@@ -230,7 +230,7 @@ Kasumiväljad värvitakse `kuvaKasum` abil (klass `stats-positive` / `stats-nega
 2. Kui salvestatud massiiv on olemas, näidatakse iga uue ID kohta `naitaSaavutust(saavutus)` (`popup.js`).
 3. `salvestaTeadaolevad()` kirjutab praegu avatud ID-d tagasi.
 
-Esimesel korral (võti puudub) teateid ei näidata, vaid salvestatakse ainult lähteseis. Nii ei tule vanade saavutuste teateid korraga. `localStorage` vead püütakse kinni: kui salvestus pole kättesaadav, tagastab `loeTeadaolevad()` `null` ja teateid lihtsalt ei tule. Teade lisatakse konteinerisse `.popup-container` (`aria-live="polite"`), mida kasutavad ka tavalised mänguteated ([07](07-hinnagraafik-ja-frontend.md)). 8 sekundi (`SAAVUTUSE_KESTUS`) pärast saab see klassi `leaving` ja eemaldub pärast animatsiooni (`animationend`).
+Esimesel korral (võti puudub) teateid ei näidata, vaid salvestatakse ainult lähteseis. Nii ei tule vanade saavutuste teateid korraga. `localStorage` vead püütakse kinni: kui salvestus pole kättesaadav, tagastab `loeTeadaolevad()` `null` ja teateid lihtsalt ei tule. Teade lisatakse konteinerisse `.popup-container` (`aria-live="polite"`), mida kasutavad ka tavalised mänguteated ([07](../frontend/07-hinnagraafik-ja-frontend.md)). 8 sekundi (`SAAVUTUSE_KESTUS`) pärast saab see klassi `leaving` ja eemaldub pärast animatsiooni (`animationend`).
 
 | Leht | Millal kontrollitakse |
 |---|---|

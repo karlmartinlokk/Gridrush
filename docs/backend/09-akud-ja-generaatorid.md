@@ -290,7 +290,7 @@ Kui mängu pole alustatud, jäävad kõik nupud roheliseks, sest rahajääki pol
 - generaatori puhul saadab `cgi-bin/api.py/demo/buy-generator` päringu;
 - aku puhul saadab `cgi-bin/api.py/demo/buy-battery` ja kohe seejärel `cgi-bin/api.py/demo/switch-battery`, nii et äsja ostetud aku võetakse kohe kasutusele.
 
-Nupp on päringu ajaks keelatud. Vea korral näidatakse hüpikteade „Ost ei õnnestunud: …“ (`naitaTeadet`, vt [veebiliides](07-hinnagraafik-ja-frontend.md)). Juba omatud, kuid valimata aku kaardil klõps saadab ainult `cgi-bin/api.py/demo/switch-battery` päringu; selle vea korral tuleb hüpikteade „Viga: …“.
+Nupp on päringu ajaks keelatud. Vea korral näidatakse hüpikteade „Ost ei õnnestunud: …“ (`naitaTeadet`, vt [veebiliides](../frontend/07-hinnagraafik-ja-frontend.md)). Juba omatud, kuid valimata aku kaardil klõps saadab ainult `cgi-bin/api.py/demo/switch-battery` päringu; selle vea korral tuleb hüpikteade „Viga: …“.
 
 **Seadistuse vaade.** `uuendaSeadistus(tulemus)` uuendab pärast iga vastust:
 
@@ -331,4 +331,4 @@ Lisaks:
 - Seadmed ei amortiseeru ja neid ei saa müüa. Jääkväärtus 80% on ainult varaväärtuse arvestus.
 - Generaatorite tootmine on simulatsioon. Kuupäev ja kellaaeg on päris hinnapäevast, ilm mitte.
 
-Seotud: [kauplemisloogika](05-kauplemisloogika.md), [mängukell](06-serveripohine-mangukell.md), [veebiliides](07-hinnagraafik-ja-frontend.md), [anti-cheat](08-anti-cheat.md), [statistika ja saavutused](10-statistika-ja-saavutused.md).
+Seotud: [kauplemisloogika](05-kauplemisloogika.md), [mängukell](06-serveripohine-mangukell.md), [veebiliides](../frontend/07-hinnagraafik-ja-frontend.md), [anti-cheat](08-anti-cheat.md), [statistika ja saavutused](10-statistika-ja-saavutused.md).

@@ -80,4 +80,4 @@ Sündmuse tekst lisatakse `textContent` kaudu; ikoonid on koodis olevad kindlad 
 - Rahasündmused sõltuvad ainult rahajäägist, mitte akudest ega generaatoritest.
 - `kuvatudSundmus` on ainult brauseri mälus: lehe uuesti laadimisel näidatakse selle päeva juba toimunud sündmust ja noolt uuesti.
 
-Seotud: [kauplemisloogika](05-kauplemisloogika.md), [mängukell](06-serveripohine-mangukell.md), [veebiliides](07-hinnagraafik-ja-frontend.md).
+Seotud: [kauplemisloogika](05-kauplemisloogika.md), [mängukell](06-serveripohine-mangukell.md), [veebiliides](../frontend/07-hinnagraafik-ja-frontend.md).

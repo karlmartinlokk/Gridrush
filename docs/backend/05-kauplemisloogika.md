@@ -246,4 +246,4 @@ Seadmete meetodite reeglid on [akude ja generaatorite](09-akud-ja-generaatorid.m
 
 Kontrolli ostu ja müügi mõlemat haru, täis akut, tühja akut, ebapiisavat raha, negatiivset hinda, 0,5 kordsest erinevat ja mittelõplikku kogust, vigast tegevust, korralduse jagunemist mitme perioodi peale, teist korraldust ootel korralduse ajal, tühistamist, raha lõppemist korralduse keskel, päevapiiri, seadme ostu mõju päevakasumile, ostu pausil ning kahe samaaegse päringu käitumist. Tõelise turvalisuse jaoks on **serveripoolsed** testid olulisemad kui üksnes keelatud nupud brauseris.
 
-Seotud: [serveri API](04-server-ja-manguseansid.md), [mängukell](06-serveripohine-mangukell.md), [veebiliides](07-hinnagraafik-ja-frontend.md), [akud ja generaatorid](09-akud-ja-generaatorid.md), [statistika ja saavutused](10-statistika-ja-saavutused.md).
+Seotud: [serveri API](04-server-ja-manguseansid.md), [mängukell](06-serveripohine-mangukell.md), [veebiliides](../frontend/07-hinnagraafik-ja-frontend.md), [akud ja generaatorid](09-akud-ja-generaatorid.md), [statistika ja saavutused](10-statistika-ja-saavutused.md).

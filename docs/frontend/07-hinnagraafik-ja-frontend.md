@@ -8,14 +8,14 @@ Simulatsiooni lehe failid on `public_html/index.html`, `public_html/js/popup.js`
 |---|---|
 | `chart.js` | Hinnagraafik, kiirus, Play/Pause, hinnapäringute ajastus, päeva lõpu kate ja päevavahetus |
 | `intro.js` | Uue mängu tutvustus (`#intro-dialog`): mängu kirjeldus, juhised ja raskusastme valik. `avaIntro()` avab selle, kinnitatud valik kutsub `alustaGraafik({ raskus })` |
-| `trading.js` | Tehingukogus, ost/müük ja ootel korralduse peatamine, mängu POST-päringud, kuvatava seisu hoidmine (`manguseis`), ootel korralduse elav teade, Uudised kaart ([11](11-juhuslikud-sundmused.md)) |
+| `trading.js` | Tehingukogus, ost/müük ja ootel korralduse peatamine, mängu POST-päringud, kuvatava seisu hoidmine (`manguseis`), ootel korralduse elav teade, Uudised kaart ([11](../backend/11-juhuslikud-sundmused.md)) |
 | `global.js` | Kõigi lehtede ühised abifunktsioonid: `loeAPI`/`saadaAPI`, `vormindaEuro`, `vormindaNumber` (arvud eesti vormingus komaga), parempoolne paneel (raha, kasum, aku, Taristu), päevaloendur ja saavutuste kontroll |
 | `popup.js` | Paremas alanurgas olevad hüpikteated (jaotis 12) ja saavutuse hüpikaken `naitaSaavutust`; laetakse kõigil lehtedel koos `css/popup.css`-iga |
 | `info.js` | Info lehe Reset-nupp |
 
 `chart.js` ja `trading.js` suhtlevad `window.kauplemine` objekti ja `window.synkroniseeriManguseis` funktsiooni kaudu. `trading.js` kutsub lisaks globaalseid funktsioone `kuvaParemPaneel` (`global.js`) ja `uuendaNupud` (`chart.js`). `chart.js` ja `intro.js` kutsuvad teineteise globaalseid funktsioone `avaIntro` ja `alustaGraafik`.
 
-Teised lehed kasutavad sama `global.js` faili: Töölaud (`setup.html`, `setup.js`) on akude ja generaatorite pood (vt [akud ja generaatorid](09-akud-ja-generaatorid.md)) ning Statistika (`stats.html`, `stats.js`) näitab mängu- ja koguajaloo statistikat ja saavutusi (vt [statistika ja saavutused](10-statistika-ja-saavutused.md)).
+Teised lehed kasutavad sama `global.js` faili: Töölaud (`setup.html`, `setup.js`) on akude ja generaatorite pood (vt [akud ja generaatorid](../backend/09-akud-ja-generaatorid.md)) ning Statistika (`stats.html`, `stats.js`) näitab mängu- ja koguajaloo statistikat ja saavutusi (vt [statistika ja saavutused](../backend/10-statistika-ja-saavutused.md)).
 
 ## 2. HTML-i tähtsad elemendid
 
@@ -34,7 +34,7 @@ Teised lehed kasutavad sama `global.js` faili: Töölaud (`setup.html`, `setup.j
 | `.battery-buy-button`, `.battery-sell-button` | OSTA ja MÜÜ; ootel korralduse ajal muutub sama suuna nupp **PEATA** nupuks |
 | `.target-step-button`, `.target-amount` | Ostetava/müüdava koguse valimine MWh-des |
 | `.target-value` | Tehingu summa või hõljumisel rahalise muutuse eelvaade |
-| `.event-container` | **Uudised** kaart: juhuslik sündmus või kohatäide „Elektribörsi uudistes on vaikus...“ ([11](11-juhuslikud-sundmused.md)) |
+| `.event-container` | **Uudised** kaart: juhuslik sündmus või kohatäide „Elektribörsi uudistes on vaikus...“ ([11](../backend/11-juhuslikud-sundmused.md)) |
 | `.event-arrow` | Kollane põrkav nool, mis näitab 6 s jooksul uue sündmuse kaardile |
 | `#day-end-overlay` | Päeva lõpus graafikut kattev kiht "Päev läbi" |
 | `#day-end-summary`, `#next-day-button` | Päeva tehingute arv ja kasum ning "Järgmine päev" nupp; päevavahetuse viga näidatakse hüpikteatena |
@@ -178,7 +178,7 @@ Saadab `GET cgi-bin/api.py/demo/state`, et taastada serveris olev mänguseis. Se
 
 ### `teeTehing(tegevus)` ja `peataKorraldus()`
 
-`teeTehing` saadab `cgi-bin/api.py/demo/trade` päringuga tegevuse (`buy` või `sell`) ning koguse `quantity` väljana. Server loob korralduse, täidab kohe aku võimsusega lubatud osa ja jätab ülejäänu ootele ([kauplemisloogika](05-kauplemisloogika.md)). Kui korraldus täitus kohe, kuvatakse serveri `message` hüpikteatena ja näidatakse 800 ms aku animatsiooni. Kui osa jäi ootele, `message`-it ei näidata: selle asemel näitab elav korralduse teade täitumise edenemist (jaotis 12). Vea korral tuleb hüpikteade `Viga: …`.
+`teeTehing` saadab `cgi-bin/api.py/demo/trade` päringuga tegevuse (`buy` või `sell`) ning koguse `quantity` väljana. Server loob korralduse, täidab kohe aku võimsusega lubatud osa ja jätab ülejäänu ootele ([kauplemisloogika](../backend/05-kauplemisloogika.md)). Kui korraldus täitus kohe, kuvatakse serveri `message` hüpikteatena ja näidatakse 800 ms aku animatsiooni. Kui osa jäi ootele, `message`-it ei näidata: selle asemel näitab elav korralduse teade täitumise edenemist (jaotis 12). Vea korral tuleb hüpikteade `Viga: …`.
 
 `nupuVajutus(tegevus)` otsustab, kas nupp teeb uue tehingu või peatab sama suuna ootel korralduse. `peataKorraldus()` saadab `POST cgi-bin/api.py/demo/cancel-order`; juba täidetud osad jäävad kehtima ja vastuse `message` kuvatakse `teataKorraldusest()` kaudu.
 
@@ -201,7 +201,7 @@ See objekt võimaldab `chart.js`-il kauplemisloogikat välja kutsuda, ilma et vi
 | `teata` | Hüpikteate näitamine (`naitaTeadet`) |
 | `teataKorraldusest` | Korralduse lõputeade: asendab elava korralduse teate või näitab uue hüpikteate |
 
-`kuvaHind` arvutab vara väärtuse samal viisil nagu server (`_vara_vaartus`): `balance + energy × max(price, 0) × sell_efficiency + equipment_value`. Päeva kasum ja `profit_percent` arvutatakse päeva algväärtuse `day_start_value` suhtes. Tulemus kirjutatakse ainult brauseri `manguseis` koopiasse (`index`, `price`, `timestamp`, `asset_value`, `day_profit`, `profit_percent`); see ei salvesta midagi serveris ega määra tehingute tegelikku hinda. Toimingu ajal (`paringKaib`) funktsioon midagi ei muuda. Vara väärtuse reeglid: [akud ja generaatorid](09-akud-ja-generaatorid.md).
+`kuvaHind` arvutab vara väärtuse samal viisil nagu server (`_vara_vaartus`): `balance + energy × max(price, 0) × sell_efficiency + equipment_value`. Päeva kasum ja `profit_percent` arvutatakse päeva algväärtuse `day_start_value` suhtes. Tulemus kirjutatakse ainult brauseri `manguseis` koopiasse (`index`, `price`, `timestamp`, `asset_value`, `day_profit`, `profit_percent`); see ei salvesta midagi serveris ega määra tehingute tegelikku hinda. Toimingu ajal (`paringKaib`) funktsioon midagi ei muuda. Vara väärtuse reeglid: [akud ja generaatorid](../backend/09-akud-ja-generaatorid.md).
 
 ## 11. `global.js` – parempoolne paneel ja ühised funktsioonid
 
@@ -223,9 +223,9 @@ See objekt võimaldab `chart.js`-il kauplemisloogikat välja kutsuda, ilma et vi
 | Täna toodetud | `generator_energy_today_MWh` |
 | Täna teenitud | `generator_revenue_today` (alati `+`, sest generaatorid müüvad ainult mittenegatiivse hinnaga) |
 
-Tootva allika rida saab klassi `producing` (juhtme ja ikooni animatsioon), tuuliku rootori kiirus (`data-speed` `slow`/`medium`/`fast`) sõltub hetkevõimsuse osakaalust nimivõimsusest ning pausil (`!running`) saab kast klassi `paused`. Kui mängijal pole ühtegi generaatorit, saab `.ri-setup` klassi `empty`: päikese ja tuule read tumendatakse ning nende peal keskel on poe vihje `.ri-setup-hint` (kokkuvõtte read jäävad nähtavale). Esimese generaatori ostmisel klass eemaldatakse ja tuleb tavaline vaade. Toodangu arvutus: [akud ja generaatorid](09-akud-ja-generaatorid.md).
+Tootva allika rida saab klassi `producing` (juhtme ja ikooni animatsioon), tuuliku rootori kiirus (`data-speed` `slow`/`medium`/`fast`) sõltub hetkevõimsuse osakaalust nimivõimsusest ning pausil (`!running`) saab kast klassi `paused`. Kui mängijal pole ühtegi generaatorit, saab `.ri-setup` klassi `empty`: päikese ja tuule read tumendatakse ning nende peal keskel on poe vihje `.ri-setup-hint` (kokkuvõtte read jäävad nähtavale). Esimese generaatori ostmisel klass eemaldatakse ja tuleb tavaline vaade. Toodangu arvutus: [akud ja generaatorid](../backend/09-akud-ja-generaatorid.md).
 
-Simulatsiooni lehel uuendab paneeli `trading.js` iga `kuvaKauplemine()` kutsega. Teistel lehtedel (`window.kauplemine` puudub) loeb `laadiParemPaneel()` seisu `GET cgi-bin/api.py/demo/state` kaudu ja kordab seda iga 5 sekundi järel, kui mäng lehe avamisel käis; sama funktsioon uuendab ka `#day-count` (`kuvaPaevadeLoendur`) ja Töölaua akutulpa. `kasitleSaavutusi()` näitab uute saavutuste hüpikteateid (vt [statistika ja saavutused](10-statistika-ja-saavutused.md)).
+Simulatsiooni lehel uuendab paneeli `trading.js` iga `kuvaKauplemine()` kutsega. Teistel lehtedel (`window.kauplemine` puudub) loeb `laadiParemPaneel()` seisu `GET cgi-bin/api.py/demo/state` kaudu ja kordab seda iga 5 sekundi järel, kui mäng lehe avamisel käis; sama funktsioon uuendab ka `#day-count` (`kuvaPaevadeLoendur`) ja Töölaua akutulpa. `kasitleSaavutusi()` näitab uute saavutuste hüpikteateid (vt [statistika ja saavutused](../backend/10-statistika-ja-saavutused.md)).
 
 ## 12. Hüpikteated – `popup.js`
 
@@ -235,7 +235,7 @@ Kõik kasutajale mõeldud teated ja veateated kuvatakse **ainult** paremas alanu
 |---|---|
 | `naitaTeadet(tekst, kestus = TEATE_KESTUS)` | Lisab konteinerisse `.popup-container` teate (`.achievement-popup.message-popup`). Tavaline teade kaob 4 s (`TEATE_KESTUS`) pärast; `kestus = null` jätab teate ekraanile (klass `live`) ja tagastab elemendi |
 | `lopetaTeade(teade, tekst)` | Asendab ekraanile jäetud teate teksti ja peidab selle tavalise aja pärast |
-| `naitaSaavutust(saavutus)` | Saavutuse hüpikaken, kaob 8 s (`SAAVUTUSE_KESTUS`) pärast; ikoonid tulevad `global.js`-ist ([10](10-statistika-ja-saavutused.md)) |
+| `naitaSaavutust(saavutus)` | Saavutuse hüpikaken, kaob 8 s (`SAAVUTUSE_KESTUS`) pärast; ikoonid tulevad `global.js`-ist ([10](../backend/10-statistika-ja-saavutused.md)) |
 | `eemaldaPopup(teade, viide)` | Lisab klassi `leaving` ja eemaldab teate pärast animatsiooni |
 
 Korraga on ekraanil kuni kolm tavalist teadet (`TEADETE_ARV`); neljanda lisamisel lahkub vanim kohe. Ekraanile jäetud (`live`) teateid ja saavutusi see piirang ei puuduta.
@@ -258,4 +258,4 @@ Kuvatavad teated on seega tehingu- ja korraldusteated ning veateated (`Viga: …
 
 Veebiliides ei ole turvapiir: DevToolsis saab JavaScripti muuta, kuid serveri raha, aku, hinnaperioodi ja lubatud hindade kontroll jääb serveri ülesandeks. Graafik sõltub CDN-ist laetavast Chart.js teegist; ilma selleta ei looda graafikuobjekti. Reset on lõppkasutajale olemas info lehel: `info.js` küsib kinnitust ja saadab `POST cgi-bin/api.py/demo/reset`, mis eemaldab mängu serveri mälust; mängijaküpsis jääb alles ja uus mäng algab simulatsiooni lehel Play vajutamisel.
 
-Seotud: [mängukell](06-serveripohine-mangukell.md), [server](04-server-ja-manguseansid.md), [kauplemisloogika](05-kauplemisloogika.md), [anti-cheat](08-anti-cheat.md), [akud ja generaatorid](09-akud-ja-generaatorid.md), [statistika ja saavutused](10-statistika-ja-saavutused.md).
+Seotud: [mängukell](../backend/06-serveripohine-mangukell.md), [server](../backend/04-server-ja-manguseansid.md), [kauplemisloogika](../backend/05-kauplemisloogika.md), [anti-cheat](../backend/08-anti-cheat.md), [akud ja generaatorid](../backend/09-akud-ja-generaatorid.md), [statistika ja saavutused](../backend/10-statistika-ja-saavutused.md).

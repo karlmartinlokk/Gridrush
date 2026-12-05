@@ -158,4 +158,4 @@ Kasutaja võib ühes seansis mängida päeva kiiremini või kasutada mitut seans
 
 Selle muudatuse põhiline turvareegel on: **server teab kogu päeva, brauser näeb ainult juba saabunud hindu**. Sama server määrab ka tehingu hinna. See on vajalik alus ausamale elektrihinnamängule, kuid ajalooliste hindade väliste allikate, korduvmängu ja mitme seansi piirangud nõuavad eraldi mängureeglite otsuseid.
 
-Seotud: [server](04-server-ja-manguseansid.md), [kauplemisloogika](05-kauplemisloogika.md), [mängukell](06-serveripohine-mangukell.md), [frontend](07-hinnagraafik-ja-frontend.md), [akud ja generaatorid](09-akud-ja-generaatorid.md).
+Seotud: [server](04-server-ja-manguseansid.md), [kauplemisloogika](05-kauplemisloogika.md), [mängukell](06-serveripohine-mangukell.md), [frontend](../frontend/07-hinnagraafik-ja-frontend.md), [akud ja generaatorid](09-akud-ja-generaatorid.md).
