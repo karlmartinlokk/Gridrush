@@ -22,9 +22,23 @@ Mängu alustamisel, lehe avamisel ja päevavahetusel laeb `chart.js` päeva hinn
 
 Brauser kontrollib vastust: 96 kirjet, avanenud hinnad on arvud, tulevased täpselt `null`. Vigase vastuse korral graafikut ei joonistata, et mängija ei näeks eksitavat pilti.
 
-Graafiku kõrval on praegune hind, muutus eelmisest perioodist (värvitud tõusu või languse järgi) ning seni nähtud hindade min, max ja keskmine. Perioodid, kus mängija ostis või müüs, on graafikul värviga märgitud (laadimine/tühjenemine).
+Graafiku kohal on praegune hind, muutus eelmisest perioodist ning seni nähtud hindade min, max ja keskmine. Uue punkti ilmumisel vilgub hinna rida korraks roheliselt või punaselt, et hinnamuutus jääks silma ka siis, kui mängija vaatab parasjagu ostu-müügi paneeli.
 
 Ajaloolist kuupäeva leht ei näita, ainult päeva järjekorranumbrit („3. päev“). Nii on mängijal raskem päeva hindu mujalt otsida.
+
+### Graafiku joonistamine
+
+Graafik on Chart.js joongraafik, millel on üks andmeseeria: päeva hinnad. Legendi pole, sest seeriaid on ainult üks.
+
+- Telg: X-teljel on kõik 96 perioodi, kuid kellaaeg on kirjas iga kahe tunni järel ja ruudujoon iga tunni järel. 96 silti ei mahuks loetavalt ära.
+- Praegune punkt on suurem kui ülejäänud, et oleks näha, kus päev parasjagu on.
+- Joon on kergelt silutud, kuid mitte nii palju, et see näitaks hindu, mida tegelikult polnud.
+- Hiirega graafiku kohal liikudes näidatakse lähima perioodi hinda, ka siis, kui kursor pole täpselt joonel.
+- Värvid loetakse lehe CSS-muutujatest ja telgede arvud on eesti vormingus ([03](03-ulesehitus-ja-kujundus.md)).
+
+Tehingud on märgitud ostu või müügi värviga kolmel viisil: punkt ise, joonelõik sellest punktist järgmiseni ja õrn taustatulp kogu perioodi laiuses. Värvitakse lõik, mitte ainult punkt, sest hind kehtib kogu perioodi: tehing toimus punktist järgmise punktini kehtinud hinnaga. Lisaks on X-telje all kitsas ajariba, kuhu on märgitud kõik päeva tehinguperioodid. See annab kiire ülevaate, millal mängija päeva jooksul ostis ja müüs, ka siis, kui joon on tihe. Ajariba ja taustatulbad joonistab väike Chart.js plugin, sest Chart.js ise selliseid märke ei toeta.
+
+Uus punkt ei ilmu tühjast kohast, vaid libiseb välja eelmise punkti asukohast (300 ms). Chart.js vaikimisi animatsioon alustaks graafiku alt, mis näeks välja nagu hüpe. Iga punkt animeeritakse ainult üks kord: graafikut uuendatakse iga seisu muutusega (nt tehingu järel), ja ilma selle piiranguta algaks sama punkti animatsioon iga kord otsast peale.
 
 ## 3. Hinnapunktide ajastus
 
@@ -37,12 +51,7 @@ Graafik peab näitama uut hinda iga perioodi alguses (1× kiirusel iga 1,875 s, 
 
 Miks nii? Lihtsam lahendus oleks fikseeritud intervalliga taimer (`setInterval`) ja iga hinnapäringu järel eraldi seisupäring. Mõõtmised näitasid, et nii langes taimer perioodi piirile liiga lähedale: väike nihe (tehing, Windowsi ~15 ms taimeritäpsus) pani 5× kiirusel punktid tulema paarikaupa, ja teine päring takistas kellal end parandamast. Server ei olnud põhjus (päring ~9 ms). Perioodi algusele joondatud taimeri, ühe päringu ja kindla viitega on 5× kiirusel kõik vahed 367–382 ms ja iga vastus toob täpselt ühe punkti.
 
-### Vananenud vastused
-
-Päringud on asünkroonsed ja võivad saabuda vales järjekorras. Kaks loendurit hoiavad ära vana andmete kuvamise:
-
-- graafiku versioon: kui päev vahetus päringu ajal, visatakse vana päeva hinnad kõrvale;
-- toimingute loendur: kui mängija tegi hinnapäringu ajal tehingu, on hinnavastuses olev seis vanem kui tehingu vastus ja seda ei rakendata.
+Kuidas brauser väldib vananenud vastuste kuvamist, on kirjas dokumendis [04](04-seisu-varskendamine.md).
 
 ### Päeva lõpp
 
@@ -68,7 +77,7 @@ Paneel on simulatsiooni-, töölaua- ja statistikalehel ühesugune (`global.js`)
 
 Taristu kastis animeeruvad tootvad read; tuuliku rootor pöörleb kolmel kiirusel vastavalt sellele, kui suure osa nimivõimsusest tuulikud praegu toodavad. Kolm astet on valitud pideva kiiruse asemel, sest CSS-animatsiooni kestuse pidev muutmine paneks rootori hüppama. Pausil animatsioonid peatuvad. Kui generaatoreid pole, on read tumendatud ja nende peal on vihje poodi minna.
 
-Simulatsioonilehel uuendab paneeli iga serveri vastus. Teistel lehtedel küsib `global.js` seisu lehe avamisel ja käiva mängu korral iga 5 sekundi järel.
+Simulatsioonilehel uuendab paneeli iga serveri vastus. Teistel lehtedel küsib `global.js` seisu ise ([04](04-seisu-varskendamine.md)).
 
 ## 6. Hüpikteated
 
@@ -80,11 +89,7 @@ Saavutuste teated kestavad 8 sekundit ([backend 08](../backend/08-statistika-ja-
 
 ## 7. Lehe elutsükkel
 
-- Lehe avamine ei loo mängu. Kui mäng on olemas, laetakse selle graafik ja kell pannakse pausile, et mäng ei jookseks edasi, kui mängija pole lehel. Kui mängu pole, avaneb tutvustus.
-- Tutvustus (`<dialog>`) koosneb kolmest sammust: mängu kirjeldus, juhised ja raskusastme valik. Mäng algab alles pärast raskusastme valimist; Esc dialoogi ei sulge, sest ilma raskusastmeta ei saa alustada.
-- Esimese päeva alguses on graafiku peal nupp „Vajuta siia, et alustada oma esimest päeva börsil“. Selle ajal on ülejäänud leht tumendatud ja klõpsamatu (`inert`), et mängija alustaks teadlikult ega kaotaks esimesi perioode.
-- Lehelt lahkudes peatatakse kohalik taimer ja serverile saadetakse paus (`sendBeacon`). Kohalejõudmine pole garanteeritud, kuid järgmisel avamisel pannakse mäng niikuinii pausile.
-- Back/Forward vahemälust naastes loetakse seis serverist uuesti.
+Mis juhtub lehe avamisel, mängu alustamisel ja lehelt lahkudes, on kirjas dokumendis [05](05-mangu-alustamine.md).
 
 ## 8. Piirangud
 

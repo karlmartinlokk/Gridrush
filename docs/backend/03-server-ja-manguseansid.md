@@ -2,6 +2,8 @@
 
 ## 1. Ülesehitus
 
+Server on kirjutatud puhtas Pythonis, ilma veebiraamistikuta (nt Flask või Django), sest kursuse nõuete järgi tuli kasutada ainult HTML-i, CSS-i, JavaScripti ja Pythonit. Ülikooli serveris käivitab Apache Pythoni skripte CGI kaudu.
+
 Kogu API loogika on moodulis `gridrush/api.py` (funktsioon `kasitle()`). Selle ees on kaks õhukest sisendkihti, mis ainult loevad päringu ja kirjutavad vastuse:
 
 | Sisendkiht | Kus | Mida teeb |

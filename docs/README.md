@@ -25,8 +25,11 @@ See kaust selgitab Gridrushi andmete laadimise, salvestamise, kauplemise, mängu
 
 ### Frontend (`frontend/`)
 
-- 01 [Hinnagraafik ja veebiliides](frontend/01-hinnagraafik-ja-frontend.md) – brauseri roll, hinnapunktide ajastus, kauplemine, parem paneel, hüpikteated, lehe elutsükkel
+- 01 [Hinnagraafik ja veebiliides](frontend/01-hinnagraafik-ja-frontend.md) – brauseri roll, graafiku joonistamine, hinnapunktide ajastus, kauplemine, parem paneel, hüpikteated
 - 02 [Lehed](frontend/02-lehed.md) – lehtede sisu ja API teekonnad, Töölaud, Statistika ja Info leht
+- 03 [Ülesehitus ja kujundus](frontend/03-ulesehitus-ja-kujundus.md) – tehnoloogia, failide jaotus, ühised JS-mustrid, värvid ja paigutus, ligipääsetavus
+- 04 [Seisu värskendamine](frontend/04-seisu-varskendamine.md) – miks ja kui tihti iga leht serverilt küsib, vananenud vastuste vältimine
+- 05 [Mängu alustamine ja lehe elutsükkel](frontend/05-mangu-alustamine.md) – lehe avamine, tutvustus, esimese päeva algus, lahkumine ja naasmine
 
 ## Lokaalne jooksutamine
 
