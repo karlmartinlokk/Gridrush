@@ -4,21 +4,33 @@ See kaust selgitab Gridrushi andmete laadimise, salvestamise, kauplemise, mängu
 
 ## Sisukord
 
-1. [Süsteemi üldine ülesehitus](01-susteemi-ulevaade.md) – moodulid, lehed, vastutuse jaotus ning terviklik andmevoog
-2. [Eleringi API ja andmete töötlemine](backend/02-eleringi-api-ja-andmed.md) – hindade pärimine, ajavöönd, valideerimine, uuendamine
-3. [SQLite'i andmebaas](backend/03-sqlite-andmebaas.md) – hinnatabeli ja mänguajaloo tabelite skeem, SQL, salvestamine ja päeva valimine
-4. [API, CGI-skript ja mänguseansid](backend/04-server-ja-manguseansid.md) – API teekonnad, CGI, seansside salvestamine, küpsised, JSON
-5. [Kauplemisloogika](backend/05-kauplemisloogika.md) – mänguseis, ost-müük ootel korraldusena, raha, energiakogus, vara väärtus, valideerimine
-6. [Serveripõhine mängukell](backend/06-serveripohine-mangukell.md) – ajamudel, kiirused, paus, päevavahetus
-7. [Hinnagraafik ja veebiliides](frontend/07-hinnagraafik-ja-frontend.md) – `chart.js`, `trading.js`, JavaScripti olek, sündmused ja hüpikteated
-8. [Anti-cheat ja piirangud](backend/08-anti-cheat.md) – hinnateabe väljastamine, usalduspiirid ja nõrkused
-9. [Akud ja generaatorid](backend/09-akud-ja-generaatorid.md) – akupood ja akuvahetus, päikesepargid ja tuulikud, automaatne müük, „Taristu“ kast, seadmete väärtus
-10. [Statistika ja saavutused](backend/10-statistika-ja-saavutused.md) – mänguajaloo tabelid, `cgi-bin/api.py/stats`, statistika leht, saavutused ja hüpikteated
-11. [Juhuslikud sündmused](backend/11-juhuslikud-sundmused.md) – päeva sündmuse planeerimine, hinna- ja rahasündmused, Uudised kaart
+### Ülevaade (`overview/`)
+
+- 00 [Mängu idee ja disain](overview/00-mangu-idee-ja-disain.md) – mängu idee, mängutsükkel ja disainiotsuste põhjused
+- 01 [Süsteemi üldine ülesehitus](overview/01-susteemi-ulevaade.md) – mängu eesmärk ja komponentide skeem
+- 02 [Terviklik andmevoog](overview/02-andmevoog.md) – hindade teekond Eleringist brauserini, ühe päringu teekond, andmete päritolu
+- 03 [Mängu elutsükkel](overview/03-mangu-elutsukkel.md) – lehe avamisest mängu alustamise, kauplemise ja päevavahetuseni
+
+### Backend (`backend/`)
+
+- 01 [Eleringi API ja andmete töötlemine](backend/01-eleringi-api-ja-andmed.md) – hindade pärimine, ajavöönd, valideerimine, uuendamine
+- 02 [SQLite'i andmebaas](backend/02-sqlite-andmebaas.md) – hinnatabeli ja mänguajaloo tabelite skeem, SQL, salvestamine ja päeva valimine
+- 03 [API, CGI-skript ja mänguseansid](backend/03-server-ja-manguseansid.md) – API teekonnad, CGI, seansside salvestamine, küpsised, JSON
+- 04 [Kauplemisloogika](backend/04-kauplemisloogika.md) – mänguseis, ost-müük ootel korraldusena, raha, energiakogus, vara väärtus, valideerimine
+- 05 [Serveripõhine mängukell](backend/05-serveripohine-mangukell.md) – ajamudel, kiirused, paus, päevavahetus
+- 06 [Anti-cheat ja piirangud](backend/06-anti-cheat.md) – hinnateabe väljastamine, usalduspiirid ja nõrkused
+- 07 [Akud ja generaatorid](backend/07-akud-ja-generaatorid.md) – akud ja generaatorid kui progressioon, tootmismudel, automaatne müük, seadmete väärtus
+- 08 [Statistika ja saavutused](backend/08-statistika-ja-saavutused.md) – mänguajalugu, arvutatavad näitajad, saavutused ja nende teated
+- 09 [Juhuslikud sündmused](backend/09-juhuslikud-sundmused.md) – päeva sündmuse planeerimine, hinna- ja rahasündmused, Uudised kaart
+
+### Frontend (`frontend/`)
+
+- 01 [Hinnagraafik ja veebiliides](frontend/01-hinnagraafik-ja-frontend.md) – brauseri roll, hinnapunktide ajastus, kauplemine, parem paneel, hüpikteated, lehe elutsükkel
+- 02 [Lehed](frontend/02-lehed.md) – lehtede sisu ja API teekonnad, Töölaud, Statistika ja Info leht
 
 ## Lokaalne jooksutamine
 
-Käivita käsud projekti **juurkaustas**:
+Käivita käsud projekti juurkaustas:
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -32,10 +44,10 @@ Server loob käivitumisel (`loo_tabelid()`) samasse faili `data/gridrush.sqlite3
 
 ## Põhimõtted
 
-- **Andmebaas** säilitab ajaloolisi Eleringi elektrihindu ning mängijate mänguajalugu (mängud, tehingud, päevade tulemused); **mänguseanss** hoiab raha, akusid, generaatoreid, ootel korraldust ja kella failis `data/sessions.sqlite3`.
-- **Server otsustab** tehingu hinna, aja, lubatavuse, mängupäeva ja juba avaldatud elektrihinnad. Kasutaja kuupäeva valida ei saa: brauser saadab ainult raskusastme ja server valib päevad juhuslikult sellele vastavast hinnaamplituudi vahemikust.
-- **Brauser kuvab** seisu ja saadab kasutaja tegevused serverisse; tulevase hinna väärtus on graafiku jaoks `null`.
-- **Üks kalendripäev** tähendab tavaliselt 96 × 15-minutilist elektrihinnavahemikku. Suve- ja talveajale ülemineku eripäevi aktiivse mängu andmestikust välditakse.
-- **Üks mängupäev** kestab 1× kiirusel umbes 180 sekundit päris elus.
-- **Tehing** on ootel korraldus, mida täidetakse ühes perioodis kuni aku võimsuse lubatud koguseni (`võimsus × 0,25 h`); suurem kogus täitub mitme perioodi jooksul.
-- **Vara väärtus** = raha + akus oleva energia realiseeritav väärtus + 80% seadmete ostuhinnast; kasumiprotsent arvutatakse päeva algväärtuse suhtes.
+- Andmebaas säilitab ajaloolisi Eleringi elektrihindu ning mängijate mänguajalugu (mängud, tehingud, päevade tulemused); mänguseanss hoiab raha, akusid, generaatoreid, ootel korraldust ja kella failis `data/sessions.sqlite3`.
+- Server otsustab tehingu hinna, aja, lubatavuse, mängupäeva ja juba avaldatud elektrihinnad. Kasutaja kuupäeva valida ei saa: brauser saadab ainult raskusastme ja server valib päevad juhuslikult sellele vastavast hinnaamplituudi vahemikust.
+- Brauser kuvab seisu ja saadab kasutaja tegevused serverisse; tulevase hinna väärtus on graafiku jaoks `null`.
+- Üks kalendripäev tähendab tavaliselt 96 × 15-minutilist elektrihinnavahemikku. Suve- ja talveajale ülemineku eripäevi aktiivse mängu andmestikust välditakse.
+- Üks mängupäev kestab 1× kiirusel umbes 180 sekundit päris elus.
+- Tehing on ootel korraldus, mida täidetakse ühes perioodis kuni aku võimsuse lubatud koguseni (`võimsus × 0,25 h`); suurem kogus täitub mitme perioodi jooksul.
+- Vara väärtus = raha + akus oleva energia realiseeritav väärtus + 80% seadmete ostuhinnast; kasumiprotsent arvutatakse päeva algväärtuse suhtes.
