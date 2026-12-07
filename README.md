@@ -80,4 +80,4 @@ W3C CSS-validaator näitab failides `interface.css`, `setup.css` ja `stats.css` 
 
 ### Dokumentatsioon
 
-Tehniline dokumentatsioon (arhitektuur, API, mänguloogika, akud ja generaatorid, statistika) asub kaustas [`docs/`](docs/README.md).
+Tehniline dokumentatsioon asub kaustas [`docs/`](docs/README.md). Alamkaust `/overview` sisaldab üldist ülevaadet mängust, ideest ja põhimõtetest. Seal on samuti visuaalsed graafikud mänguloogikast. Alamkaustades `/backend` ja `/frontend` on täpsem info selle kohta, kuidas mäng n-ö kapoti all töötab ja miks mingid otsused tehti. 
