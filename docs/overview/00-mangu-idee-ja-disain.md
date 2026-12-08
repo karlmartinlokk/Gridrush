@@ -4,7 +4,9 @@ See dokument selgitab, miks Gridrush on selline nagu ta on: mängu idee, mängij
 
 ## 1. Idee ja eesmärk
 
-*Mis huvi või probleemi mäng käsitleb, kellele see on mõeldud ja mida mängija peaks mängust kaasa võtma.*
+*Idee tekkis lihtsalt huvist elektribörsi vastu. Teadsime juba varem, et Eestis on elektri börsihinnad avalikud, ja nii tekkis mõte teha mäng, kus saaks päris hindade põhjal elektriga kauplemist proovida. Arenduse käigus kasvas sellest strateegiamäng, kus mängija saab elektrit akusse salvestada ja teenitud raha eest uusi akusid, päikesepaneele ja tuulikuid osta.
+
+Mäng on mõeldud kõigile, keda huvitab elektriturg või kellele meeldivad strateegiamängud. Varasemaid teadmisi elektribörsist pole vaja. Tahame, et mängija saaks aru, miks on akuga kasumi teenimine keerulisem, kui esialgu tundub. Näiteks peab ta langeva hinna ajal otsustama, kas laadida aku kohe täis või jätta sinna ruumi juhuks, kui hind veel langeb.*
 
 ## 2. Miks ajaloolised elektrihinnad
 
