@@ -247,6 +247,11 @@ main {
   opacity: 0.6;
 }
 
+.battery-lines-dark {
+  stroke: var(--color-bg-secondary);
+  stroke-opacity: 0.45;
+}
+
 .battery-percent {
   padding: 0.125rem 0.5rem;
   font-size: clamp(1.75rem, 2.2vw, 2.5rem);
